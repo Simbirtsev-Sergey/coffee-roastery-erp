@@ -24,6 +24,4 @@ public class UserService {
 
         return UserMapper.mapToUserDto(user);
     }
-
-
 }

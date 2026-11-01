@@ -9,5 +9,4 @@ class CoffeeRoasteryErpApplicationTests {
     @Test
     void contextLoads() {
     }
-
 }

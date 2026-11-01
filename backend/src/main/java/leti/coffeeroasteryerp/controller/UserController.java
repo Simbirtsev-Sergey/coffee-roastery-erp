@@ -5,10 +5,7 @@ import leti.coffeeroasteryerp.dto.user.NewUserRequest;
 import leti.coffeeroasteryerp.dto.user.UserDto;
 import leti.coffeeroasteryerp.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("api/auth")
@@ -21,7 +18,7 @@ public class UserController {
     }
 
     @PostMapping("/register")
-    public UserDto registerUsers(@Valid @RequestParam NewUserRequest request) {
+    public UserDto registerUsers(@Valid @RequestBody NewUserRequest request) {
         return userService.registerUsers(request);
     }
 }

@@ -4,7 +4,9 @@ import leti.coffeeroasteryerp.model.User;
 import leti.coffeeroasteryerp.storage.BaseStorage;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
 
+@Repository
 public class UserDbStorage extends BaseStorage<User> implements UserStorage {
     private static final String CREATE_USER_QUERY = "INSERT INTO users(login, full_name, email, password, role, " +
             "enabled, created_at) " +

@@ -11,17 +11,13 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class NewUserRequest {
     @NotBlank
-    @NotNull
     String login;
     @NotBlank
-    @NotNull
     String fullName;
     @Email
     String email;
     @NotBlank
-    @NotNull
     String password;
     @NotBlank
-    @NotNull
     String role;
 }
