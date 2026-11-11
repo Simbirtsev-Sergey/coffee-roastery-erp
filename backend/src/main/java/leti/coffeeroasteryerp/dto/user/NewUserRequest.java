@@ -18,6 +18,5 @@ public class NewUserRequest {
     String email;
     @NotBlank
     String password;
-    @NotBlank
     String role;
 }
