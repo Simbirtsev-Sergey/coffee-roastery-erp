@@ -1,5 +1,6 @@
 package leti.coffeeroasteryerp.model;
 
+import leti.coffeeroasteryerp.enums.Role;
 import lombok.AccessLevel;
 import lombok.Data;
 import lombok.experimental.FieldDefaults;
@@ -13,8 +14,9 @@ public class User {
     String login;
     String fullName;
     String email;
-    String password;
-    String role;
+    String passwordHash;
+    Role role;
+    Boolean mustChangePassword;
     Boolean enabled;
     Timestamp createdAt;
 }

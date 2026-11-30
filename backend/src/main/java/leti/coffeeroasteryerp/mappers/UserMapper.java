@@ -1,5 +1,6 @@
 package leti.coffeeroasteryerp.mappers;
 
+import leti.coffeeroasteryerp.dto.auth.CurrentUserDto;
 import leti.coffeeroasteryerp.dto.user.NewUserRequest;
 import leti.coffeeroasteryerp.dto.user.UserDto;
 import leti.coffeeroasteryerp.model.User;
@@ -14,9 +15,9 @@ public class UserMapper {
         user.setLogin(request.getLogin());
         user.setFullName(request.getFullName());
         user.setEmail(request.getEmail());
-        user.setPassword(request.getPassword());
         user.setRole(request.getRole());
         user.setEnabled(true);
+        user.setMustChangePassword(true);
         user.setCreatedAt(Timestamp.from(Instant.now()));
 
         return user;
@@ -34,5 +35,18 @@ public class UserMapper {
         userDto.setCreatedAt(user.getCreatedAt());
 
         return userDto;
+    }
+
+    public static CurrentUserDto mapToCurrentUserDto(final User user) {
+        final CurrentUserDto currentUserDto = new CurrentUserDto();
+
+        currentUserDto.setId(user.getId());
+        currentUserDto.setLogin(user.getLogin());
+        currentUserDto.setFullName(user.getFullName());
+        currentUserDto.setEmail(user.getEmail());
+        currentUserDto.setRole(user.getRole());
+        currentUserDto.setMustChangePassword(user.getMustChangePassword());
+
+        return currentUserDto;
     }
 }
