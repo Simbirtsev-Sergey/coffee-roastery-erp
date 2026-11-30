@@ -24,6 +24,12 @@ public class UserDbStorage extends BaseStorage<User> implements UserStorage {
             "UPDATE users SET password_hash = ?, must_change_password = FALSE WHERE id = ?";
     private static final String FIND_ALL_QUERY = "SELECT * FROM users ORDER BY full_name, id";
 
+    private static final String SET_TEMPORARY_PASSWORD_QUERY = """
+        UPDATE users
+        SET password_hash = ?, must_change_password = TRUE
+        WHERE id = ?
+        """;
+
     public UserDbStorage(JdbcTemplate jdbc, RowMapper<User> mapper) {
         super(jdbc, mapper);
     }
@@ -72,5 +78,10 @@ public class UserDbStorage extends BaseStorage<User> implements UserStorage {
     @Override
     public List<User> findAll() {
         return findMany(FIND_ALL_QUERY);
+    }
+
+    @Override
+    public void setTemporaryPassword(final Long id, final String passwordHash) {
+        update(SET_TEMPORARY_PASSWORD_QUERY, passwordHash, id);
     }
 }

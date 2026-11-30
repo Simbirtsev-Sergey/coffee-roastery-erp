@@ -19,8 +19,20 @@ export interface UserDto {
 }
 
 
-export async function createUser(data: NewUserRequest): Promise<UserDto> {
-    const response = await api.post<UserDto>('/users', data)
+export interface UserCredentialsResponse {
+    user: UserDto
+    emailSent: boolean
+}
+
+export async function createUser(data: NewUserRequest): Promise<UserCredentialsResponse> {
+    const response = await api.post<UserCredentialsResponse>('/users', data)
+    return response.data
+}
+
+export async function resetPassword(userId: number): Promise<UserCredentialsResponse> {
+    const response = await api.post<UserCredentialsResponse>(
+        `/users/${userId}/password-reset`,
+    )
     return response.data
 }
 

@@ -20,4 +20,6 @@ public interface UserStorage {
     void updatePassword(final Long id, final String passwordHash);
 
     List<User> findAll();
+
+    void setTemporaryPassword(Long id, String passwordHash);
 }

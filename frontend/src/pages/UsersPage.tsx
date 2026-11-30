@@ -1,7 +1,25 @@
 import { useEffect, useState } from 'react'
-import { Alert, App, Button, Card, Form, Input, Select, Table, Typography } from 'antd'
-import { createUser, getUsers, type NewUserRequest, type UserDto } from '../api/users'
+import {
+    Alert,
+    App,
+    Button,
+    Card,
+    Form,
+    Input,
+    Popconfirm,
+    Select,
+    Table,
+    Typography,
+} from 'antd'
 import { getErrorMessage } from '../api/errors'
+import {
+    createUser,
+    getUsers,
+    resetPassword,
+    type NewUserRequest,
+    type UserDto,
+} from '../api/users'
+import { useAuth } from '../auth/authContext'
 import { ROLE_LABELS, type Role } from '../auth/roles'
 
 const ROLE_OPTIONS = (Object.keys(ROLE_LABELS) as Role[])
@@ -10,19 +28,19 @@ const ROLE_OPTIONS = (Object.keys(ROLE_LABELS) as Role[])
 export default function UsersPage() {
     const [form] = Form.useForm<NewUserRequest>()
     const { message } = App.useApp()
-    const [loading, setLoading] = useState(false)
-    const [error, setError] = useState<string | null>(null)
+    const { user: currentUser } = useAuth()
+
+    const [creating, setCreating] = useState(false)
+    const [createError, setCreateError] = useState<string | null>(null)
     const [users, setUsers] = useState<UserDto[]>([])
     const [usersLoading, setUsersLoading] = useState(true)
     const [usersError, setUsersError] = useState<string | null>(null)
     const [listVersion, setListVersion] = useState(0)
+    const [resettingUserId, setResettingUserId] = useState<number | null>(null)
 
     useEffect(() => {
         const controller = new AbortController()
         const { signal } = controller
-
-        setUsersLoading(true)
-        setUsersError(null)
 
         getUsers(signal)
             .then((data) => {
@@ -32,7 +50,9 @@ export default function UsersPage() {
             })
             .catch((error: unknown) => {
                 if (!signal.aborted) {
-                    setUsersError(getErrorMessage(error, 'Не удалось загрузить список пользователей'))
+                    setUsersError(
+                        getErrorMessage(error, 'Не удалось загрузить список пользователей'),
+                    )
                 }
             })
             .finally(() => {
@@ -44,25 +64,64 @@ export default function UsersPage() {
         return () => controller.abort()
     }, [listVersion])
 
+    const reloadUsers = () => {
+        setUsersLoading(true)
+        setUsersError(null)
+        setListVersion((version) => version + 1)
+    }
+
     const onFinish = async (values: NewUserRequest) => {
-        setLoading(true)
-        setError(null)
+        setCreating(true)
+        setCreateError(null)
 
         try {
-            const user = await createUser({
+            const { user, emailSent } = await createUser({
                 login: values.login.trim(),
                 fullName: values.fullName.trim(),
                 email: values.email.trim(),
                 role: values.role,
             })
 
-            message.success(`Пользователь ${user.login} создан`)
+            if (emailSent) {
+                message.success(`Пользователь ${user.login} создан. Письмо отправлено.`)
+            } else {
+                message.warning(
+                    `Пользователь ${user.login} создан, но письмо отправить не удалось. ` +
+                    'Чтобы отправить новый временный пароль, используйте «Сбросить пароль» в списке.',
+                    8,
+                )
+            }
+
             form.resetFields()
-            setListVersion((version) => version + 1)
+            reloadUsers()
         } catch (error) {
-            setError(getErrorMessage(error, 'Не удалось создать пользователя'))
+            setCreateError(getErrorMessage(error, 'Не удалось создать пользователя'))
         } finally {
-            setLoading(false)
+            setCreating(false)
+        }
+    }
+
+    const onResetPassword = async (userId: number) => {
+        setResettingUserId(userId)
+
+        try {
+            const { user, emailSent } = await resetPassword(userId)
+
+            if (emailSent) {
+                message.success(
+                    `Пароль пользователя ${user.login} сброшен. Новый пароль отправлен на email.`,
+                )
+            } else {
+                message.warning(
+                    `Пароль пользователя ${user.login} сброшен, но письмо отправить не удалось. ` +
+                    'Повторный сброс выпустит новый временный пароль.',
+                    8,
+                )
+            }
+        } catch (error) {
+            message.error(getErrorMessage(error, 'Не удалось сбросить пароль'))
+        } finally {
+            setResettingUserId(null)
         }
     }
 
@@ -77,11 +136,16 @@ export default function UsersPage() {
                     type="info"
                     showIcon
                     style={{ marginBottom: 16 }}
-                    title="Система создаст временный пароль. Сотрудник сменит его при первом входе."
+                    title="Сотрудник получит временный пароль по email и сменит его при первом входе."
                 />
 
-                {error && (
-                    <Alert type="error" title={error} showIcon style={{ marginBottom: 16 }} />
+                {createError && (
+                    <Alert
+                        type="error"
+                        title={createError}
+                        showIcon
+                        style={{ marginBottom: 16 }}
+                    />
                 )}
 
                 <Form
@@ -89,7 +153,7 @@ export default function UsersPage() {
                     layout="vertical"
                     requiredMark={false}
                     onFinish={onFinish}
-                    disabled={loading}
+                    disabled={creating}
                 >
                     <Form.Item
                         name="fullName"
@@ -109,7 +173,10 @@ export default function UsersPage() {
                         rules={[
                             { required: true, message: 'Введите логин' },
                             { max: 50, message: 'Не длиннее 50 символов' },
-                            { pattern: /^[A-Za-z0-9._-]+$/, message: 'Недопустимые символы в логине' },
+                            {
+                                pattern: /^[A-Za-z0-9._-]+$/,
+                                message: 'Недопустимые символы в логине',
+                            },
                         ]}
                     >
                         <Input autoComplete="off" />
@@ -135,7 +202,7 @@ export default function UsersPage() {
                         <Select options={ROLE_OPTIONS} placeholder="Выберите роль" />
                     </Form.Item>
 
-                    <Button type="primary" htmlType="submit" loading={loading}>
+                    <Button type="primary" htmlType="submit" loading={creating}>
                         Создать пользователя
                     </Button>
                 </Form>
@@ -156,7 +223,7 @@ export default function UsersPage() {
                     dataSource={users}
                     loading={usersLoading}
                     pagination={false}
-                    scroll={{ x: 640 }}
+                    scroll={{ x: 800 }}
                     locale={{ emptyText: 'Пользователи не найдены' }}
                     columns={[
                         { title: 'ФИО', dataIndex: 'fullName' },
@@ -166,6 +233,35 @@ export default function UsersPage() {
                             title: 'Роль',
                             key: 'role',
                             render: (_, user) => ROLE_LABELS[user.role],
+                        },
+                        {
+                            title: 'Действия',
+                            key: 'actions',
+                            render: (_, user) => {
+                                if (user.id === currentUser?.id) {
+                                    return null
+                                }
+
+                                return (
+                                    <Popconfirm
+                                        title={`Сбросить пароль для ${user.login}?`}
+                                        description="Текущий пароль перестанет работать."
+                                        okText="Сбросить"
+                                        cancelText="Отмена"
+                                        okButtonProps={{ danger: true }}
+                                        disabled={resettingUserId !== null}
+                                        onConfirm={() => onResetPassword(user.id)}
+                                    >
+                                        <Button
+                                            size="small"
+                                            loading={resettingUserId === user.id}
+                                            disabled={resettingUserId !== null}
+                                        >
+                                            Сбросить пароль
+                                        </Button>
+                                    </Popconfirm>
+                                )
+                            },
                         },
                     ]}
                 />

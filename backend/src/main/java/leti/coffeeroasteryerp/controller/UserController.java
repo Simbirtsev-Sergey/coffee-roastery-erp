@@ -4,7 +4,9 @@ import jakarta.validation.Valid;
 import leti.coffeeroasteryerp.dto.auth.LoginResponse;
 import leti.coffeeroasteryerp.dto.user.ChangePasswordRequest;
 import leti.coffeeroasteryerp.dto.user.NewUserRequest;
+import leti.coffeeroasteryerp.dto.user.UserCredentialsResponse;
 import leti.coffeeroasteryerp.dto.user.UserDto;
+import leti.coffeeroasteryerp.exception.ConflictException;
 import leti.coffeeroasteryerp.service.UserService;
 import org.apache.coyote.BadRequestException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,8 +30,22 @@ public class UserController {
     }
 
     @PostMapping
-    public UserDto registerUsers(@Valid @RequestBody NewUserRequest request) {
+    public UserCredentialsResponse registerUsers(
+            @Valid @RequestBody final NewUserRequest request
+    ) {
         return userService.registerUsers(request);
+    }
+
+    @PostMapping("/{id}/password-reset")
+    public UserCredentialsResponse resetPassword(
+            @PathVariable("id") final Long userId,
+            @AuthenticationPrincipal final Jwt jwt
+    ) {
+        if (userId.equals(Long.valueOf(jwt.getSubject()))) {
+            throw new ConflictException("Свой пароль меняйте через меню «Сменить пароль»");
+        }
+
+        return userService.resetPassword(userId);
     }
 
     @PutMapping("/me/password")
