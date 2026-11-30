@@ -1,0 +1,51 @@
+import { App as AntApp, ConfigProvider } from 'antd'
+import ruRU from 'antd/locale/ru_RU'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import AuthProvider from './auth/AuthProvider'
+import RequireAuth from './auth/RequireAuth'
+import RequireRole from './auth/RequireRole'
+import AppLayout from './layout/AppLayout'
+import ChangePasswordPage from './pages/ChangePasswordPage'
+import HomePage from './pages/HomePage'
+import LoginPage from './pages/LoginPage'
+import UsersPage from './pages/UsersPage'
+
+// Порядок обёрток:
+//   ConfigProvider — русский язык и цвета Ant Design;
+//   AntApp         — даёт компонентам всплывающие сообщения (App.useApp().message);
+//   AuthProvider   — кто вошёл в систему (useAuth());
+//   BrowserRouter  — адреса страниц в браузере.
+export default function App() {
+    return (
+        <ConfigProvider locale={ruRU} theme={{ token: { colorPrimary: '#8b5a2b' } }}>
+            <AntApp>
+                <AuthProvider>
+                    <BrowserRouter>
+                        <Routes>
+                            {/* Открыта всем */}
+                            <Route path="/login" element={<LoginPage />} />
+
+                            {/* Всё остальное — только после входа */}
+                            <Route element={<RequireAuth />}>
+                                <Route path="/change-password" element={<ChangePasswordPage />} />
+
+                                {/* Рабочие страницы внутри каркаса с меню */}
+                                <Route element={<AppLayout />}>
+                                    <Route path="/" element={<HomePage />} />
+
+                                    {/* Только для администратора */}
+                                    <Route element={<RequireRole roles={['ADMIN']} />}>
+                                        <Route path="/users" element={<UsersPage />} />
+                                    </Route>
+                                </Route>
+                            </Route>
+
+                            {/* Неизвестный адрес → на главную */}
+                            <Route path="*" element={<Navigate to="/" replace />} />
+                        </Routes>
+                    </BrowserRouter>
+                </AuthProvider>
+            </AntApp>
+        </ConfigProvider>
+    )
+}
