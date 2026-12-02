@@ -12,5 +12,3 @@
 | `PATCH /api/users/{id}/status` | ADMIN | заблокировать или разблокировать |
 | `POST /api/users/{id}/password-reset` | ADMIN | задать новый пароль |
 | `PUT /api/users/me/password` | вошедшим | сменить свой пароль |
-| `POST /api/auth/register` | — | удаляется |
-| `ADMIN_PASSWORD=serg05` | — | это служебная информация |
