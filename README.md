@@ -4,5 +4,5 @@ ERP-lite for a coffee roastery: purchasing, roasting, B2B sales, batch-tracked i
 - [Функциональные требования](docs/func_requirements.md)
 - [Нефункциональные требования](docs/non-functional-requirements.md)
 - [Выбор архитектурного стиля](docs/architectural-style.md)
-- [Диаграммы](docs/diagrams.md)
+- [Диаграммы](docx/diagrams.md)
 - [Риски](docx/risks.md)
