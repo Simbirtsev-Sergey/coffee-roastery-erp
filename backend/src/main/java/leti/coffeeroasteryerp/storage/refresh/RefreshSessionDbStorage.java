@@ -60,7 +60,7 @@ public class RefreshSessionDbStorage extends BaseStorage<RefreshSession> impleme
     }
 
     @Override
-    public void create(final long userId, final String tokenHash, final Instant expiresAt) {
+    public void create(final Long userId, final String tokenHash, final Instant expiresAt) {
         jdbc.update(CREATE_QUERY, userId, tokenHash, expiresAt.atOffset(ZoneOffset.UTC));
     }
 
@@ -80,7 +80,7 @@ public class RefreshSessionDbStorage extends BaseStorage<RefreshSession> impleme
     }
 
     @Override
-    public void revokeAllByUserId(final long userId) {
+    public void revokeAllByUserId(final Long userId) {
         jdbc.update(REVOKE_ALL_BY_USER_ID_QUERY, userId);
     }
 

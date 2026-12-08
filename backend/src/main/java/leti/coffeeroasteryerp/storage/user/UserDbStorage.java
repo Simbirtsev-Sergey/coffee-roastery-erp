@@ -16,9 +16,14 @@ public class UserDbStorage extends BaseStorage<User> implements UserStorage {
             "enabled, created_at, must_change_password) " +
             "VALUES(?, ?, ?, ?, ?, ?, ?, ?) ";
 
-    private static final String EXISTS_BY_ROLE_QUERY = "SELECT COUNT(*) FROM users WHERE role = ?";
-    private static final String FIND_BY_LOGIN_QUERY = "SELECT * FROM users WHERE login = ?";
-    private static final String FIND_BY_ID_QUERY = "SELECT * FROM users WHERE id = ?";
+    private static final String EXISTS_BY_ROLE_QUERY = "SELECT COUNT(*) " +
+            "FROM users " +
+            "WHERE role = ?";
+    private static final String FIND_BY_LOGIN_QUERY = "SELECT * " +
+            "FROM users " +
+            "WHERE login = ?";
+    private static final String FIND_BY_ID_QUERY = "SELECT * " +
+            "FROM users WHERE id = ?";
     private static final String FIND_BY_ID_FOR_UPDATE_QUERY = FIND_BY_ID_QUERY + " FOR UPDATE";
     private static final String UPDATE_PASSWORD_QUERY =
             "UPDATE users SET password_hash = ?, must_change_password = FALSE WHERE id = ?";

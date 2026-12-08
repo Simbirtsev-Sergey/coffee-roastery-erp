@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS refresh_sessions (
 
     CONSTRAINT refresh_sessions_expiry_check
     CHECK (expires_at > created_at)
-    );
+);
 
 CREATE INDEX IF NOT EXISTS refresh_sessions_user_id_idx
     ON refresh_sessions (user_id);

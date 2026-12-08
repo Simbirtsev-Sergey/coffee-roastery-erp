@@ -7,7 +7,7 @@ import java.util.Optional;
 
 public interface RefreshSessionStorage {
 
-    void create(long userId, String tokenHash, Instant expiresAt);
+    void create(Long userId, String tokenHash, Instant expiresAt);
 
     Optional<RefreshSession> findByTokenHash(String tokenHash);
 
@@ -15,5 +15,5 @@ public interface RefreshSessionStorage {
 
     void revokeByTokenHash(String tokenHash);
 
-    void revokeAllByUserId(long userId);
+    void revokeAllByUserId(Long userId);
 }

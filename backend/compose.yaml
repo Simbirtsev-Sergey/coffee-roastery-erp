@@ -1,1 +1,57 @@
-services: { }
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: coffee_erp
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD}"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "coffee_erp"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://db:5432/coffee_erp"
+      SPRING_DATASOURCE_USERNAME: "erp"
+      SPRING_DATASOURCE_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD}"
+      SPRING_SQL_INIT_MODE: "never"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: "none"
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET}"
+      REFRESH_COOKIE_SECURE: "true"
+      SMTP_HOST: "smtp.yandex.ru"
+      SMTP_PORT: "465"
+      SMTP_USERNAME: "${SMTP_USERNAME:?Set SMTP_USERNAME}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:?Set SMTP_PASSWORD}"
+      SMTP_FROM: "${SMTP_FROM:?Set SMTP_FROM}"
+      ERP_LOGIN_URL: "https://${ERP_DOMAIN:?Set ERP_DOMAIN}/login"
+
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      ERP_DOMAIN: "${ERP_DOMAIN:?Set ERP_DOMAIN}"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./frontend/dist:/srv:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
