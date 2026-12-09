@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Avatar, Button, Dropdown, Flex, Layout, Menu, Tag, theme } from 'antd'
 import type { MenuProps } from 'antd'
-import { HomeOutlined, KeyOutlined, LogoutOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
+import { AppstoreOutlined, HomeOutlined, KeyOutlined, LogoutOutlined, ShoppingCartOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/authContext'
 import { ROLE_LABELS, type Role } from '../auth/roles'
@@ -19,6 +19,8 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
     { path: '/', label: 'Главная', icon: <HomeOutlined /> },
     { path: '/users', label: 'Пользователи', icon: <TeamOutlined />, roles: ['ADMIN'] },
+    { path: '/catalogs', label: 'Справочники', icon: <AppstoreOutlined />, roles: ['ADMIN'] },
+    { path: '/purchase-orders', label: 'Закупки', icon: <ShoppingCartOutlined />, roles: ['PROCUREMENT_MANAGER'] },
 ]
 
 // Каркас рабочих страниц: меню слева, шапка с пользователем сверху, страница в центре.
