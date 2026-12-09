@@ -8,7 +8,10 @@
 | `POST /api/auth/logout` | вошедшим | выход |
 | `GET /api/users` | ADMIN | список пользователей с пагинацией |
 | `POST /api/users` | ADMIN | создать пользователя (вместо нынешнего `/register`) |
-| `PUT /api/users/{id}` | ADMIN | изменить ФИО, email, роль |
-| `PATCH /api/users/{id}/status` | ADMIN | заблокировать или разблокировать |
+| `PUT /api/users/{id}` | ADMIN | изменить ФИО, email и роль через поля `fullName`, `email`, `role` |
+| `DELETE /api/users/{id}` | ADMIN | удалить учётную запись |
+| `PATCH /api/users/{id}/status` | ADMIN | установить статус `{"enabled": false}` для блокировки или `{"enabled": true}` для разблокировки |
 | `POST /api/users/{id}/password-reset` | ADMIN | задать новый пароль |
 | `PUT /api/users/me/password` | вошедшим | сменить свой пароль |
+
+При блокировке, снятии роли или удалении последнего активного администратора с постоянным паролем сервер возвращает `409 Conflict`. Удалить учётную запись первого администратора, заданную `ADMIN_LOGIN`, может её владелец, если в системе останется другой администратор с доступом.

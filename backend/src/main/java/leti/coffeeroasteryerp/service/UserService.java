@@ -2,9 +2,12 @@ package leti.coffeeroasteryerp.service;
 
 import leti.coffeeroasteryerp.dto.user.ChangePasswordRequest;
 import leti.coffeeroasteryerp.dto.user.NewUserRequest;
+import leti.coffeeroasteryerp.dto.user.UpdateUserRequest;
 import leti.coffeeroasteryerp.dto.user.UserCredentialsResponse;
 import leti.coffeeroasteryerp.dto.user.UserDto;
+import leti.coffeeroasteryerp.enums.Role;
 import leti.coffeeroasteryerp.exception.ConflictException;
+import leti.coffeeroasteryerp.exception.NotFoundException;
 import leti.coffeeroasteryerp.exception.UnauthorizedException;
 import leti.coffeeroasteryerp.mappers.UserMapper;
 import leti.coffeeroasteryerp.model.User;
@@ -12,13 +15,16 @@ import leti.coffeeroasteryerp.storage.user.UserStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.mail.MailException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.http.HttpStatus;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -35,6 +41,7 @@ public class UserService {
     private final TemporaryPasswordNotifier passwordNotifier;
     private final RefreshSessionService refreshSessionService;
     private final TransactionTemplate passwordResetTransaction;
+    private final String firstAdminLogin;
 
     @Autowired
     public UserService(final UserStorage userStorage,
@@ -43,23 +50,26 @@ public class UserService {
                        final TemporaryPasswordGenerator passwordGenerator,
                        final TemporaryPasswordNotifier passwordNotifier,
                        final RefreshSessionService refreshSessionService,
-                       final PlatformTransactionManager transactionManager) {
+                       final PlatformTransactionManager transactionManager,
+                       @Value("${app.admin.login}") final String firstAdminLogin) {
         this.userStorage = userStorage;
         this.passwordEncoder = passwordEncoder;
         this.authService = authService;
         this.passwordGenerator = passwordGenerator;
         this.passwordNotifier = passwordNotifier;
         this.refreshSessionService = refreshSessionService;
+        this.firstAdminLogin = firstAdminLogin;
         this.passwordResetTransaction = new TransactionTemplate(transactionManager);
+        this.passwordResetTransaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
     }
 
     public UserCredentialsResponse registerUsers(final NewUserRequest request) {
         String temporaryPassword = passwordGenerator.generate();
 
-        User user = UserMapper.mapToUser(request);
+        final User user = UserMapper.mapToUser(request);
         user.setPasswordHash(passwordEncoder.encode(temporaryPassword));
 
-        User createdUser;
+        final User createdUser;
         try {
             createdUser = userStorage.create(user);
         } catch (DuplicateKeyException exception) {
@@ -74,10 +84,12 @@ public class UserService {
         String passwordHash = passwordEncoder.encode(temporaryPassword);
 
         User updatedUser = Objects.requireNonNull(passwordResetTransaction.execute(status -> {
+            userStorage.lockAdminAccessChanges();
             User user = userStorage.findByIdForUpdate(userId)
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.NOT_FOUND, "Пользователь не найден"));
 
+            ensureAdminAccessRetained(user);
             userStorage.setTemporaryPassword(userId, passwordHash);
             refreshSessionService.revokeAllByUserId(userId);
             user.setMustChangePassword(true);
@@ -132,5 +144,62 @@ public class UserService {
         user.setMustChangePassword(false);
 
         return authService.replaceSessionsAfterPasswordChange(user);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void updateUser(final Long userId, final UpdateUserRequest request) {
+        userStorage.lockAdminAccessChanges();
+        User user = requireUserForUpdate(userId);
+        if (request.role() != Role.ADMIN) {
+            ensureAdminAccessRetained(user);
+        }
+
+        try {
+            userStorage.updateUser(userId, request.fullName().strip(), request.email(), request.role());
+        } catch (DuplicateKeyException exception) {
+            throw new ConflictException("Пользователь с таким email уже существует");
+        }
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void deleteUser(final Long userId, final Long currentUserId) {
+        userStorage.lockAdminAccessChanges();
+        User user = requireUserForUpdate(userId);
+        if (firstAdminLogin.equals(user.getLogin()) && !userId.equals(currentUserId)) {
+            throw new ConflictException("Учётную запись первого администратора может удалить только её владелец");
+        }
+
+        ensureAdminAccessRetained(user);
+        userStorage.deleteUser(userId);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void updateUserStatus(final Long userId, final boolean enabled) {
+        if (!enabled) {
+            userStorage.lockAdminAccessChanges();
+            userStorage.findByIdForUpdate(userId).ifPresent(this::ensureAdminAccessRetained);
+        }
+
+        if (userStorage.updateUserStatus(userId, enabled) == 0) {
+            throw new NotFoundException("Пользователь с ID " + userId + " не найден");
+        }
+
+        if (!enabled) {
+            refreshSessionService.revokeAllByUserId(userId);
+        }
+    }
+
+    private User requireUserForUpdate(final Long userId) {
+        return userStorage.findByIdForUpdate(userId)
+                .orElseThrow(() -> new NotFoundException("Пользователь с ID " + userId + " не найден"));
+    }
+
+    private void ensureAdminAccessRetained(final User user) {
+        if (user.getRole() == Role.ADMIN
+                && user.getEnabled()
+                && !user.getMustChangePassword()
+                && !userStorage.existsOtherAdminWithAccess(user.getId())) {
+            throw new ConflictException("В системе должен остаться хотя бы один администратор с доступом");
+        }
     }
 }

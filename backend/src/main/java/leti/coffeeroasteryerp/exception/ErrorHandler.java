@@ -36,4 +36,10 @@ public class ErrorHandler {
     public ApiError handleConflict(final ConflictException exception) {
         return new ApiError(exception.getMessage());
     }
+
+    @ExceptionHandler(NotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ApiError handleNotFound(final NotFoundException exception) {
+        return new ApiError(exception.getMessage());
+    }
 }

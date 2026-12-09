@@ -8,6 +8,8 @@ export interface NewUserRequest {
     role: Role
 }
 
+export type UpdateUserRequest = Pick<NewUserRequest, 'fullName' | 'email' | 'role'>
+
 export interface UserDto {
     id: number
     login: string
@@ -34,6 +36,18 @@ export async function resetPassword(userId: number): Promise<UserCredentialsResp
         `/users/${userId}/password-reset`,
     )
     return response.data
+}
+
+export async function updateUserStatus(userId: number, enabled: boolean): Promise<void> {
+    await api.patch(`/users/${userId}/status`, { enabled })
+}
+
+export async function updateUser(userId: number, data: UpdateUserRequest): Promise<void> {
+    await api.put(`/users/${userId}`, data)
+}
+
+export async function deleteUser(userId: number): Promise<void> {
+    await api.delete(`/users/${userId}`)
 }
 
 export async function getUsers(signal?: AbortSignal): Promise<UserDto[]> {

@@ -6,17 +6,25 @@ import {
     Card,
     Form,
     Input,
+    Modal,
     Popconfirm,
     Select,
+    Space,
     Table,
+    Tag,
     Typography,
 } from 'antd'
+import type { FormItemProps } from 'antd'
 import { getErrorMessage } from '../api/errors'
 import {
     createUser,
+    deleteUser,
     getUsers,
     resetPassword,
+    updateUser,
+    updateUserStatus,
     type NewUserRequest,
+    type UpdateUserRequest,
     type UserDto,
 } from '../api/users'
 import { useAuth } from '../auth/authContext'
@@ -25,10 +33,22 @@ import { ROLE_LABELS, type Role } from '../auth/roles'
 const ROLE_OPTIONS = (Object.keys(ROLE_LABELS) as Role[])
     .map((role) => ({ value: role, label: ROLE_LABELS[role] }))
 
+const fullNameRules: FormItemProps['rules'] = [
+    { required: true, whitespace: true, message: 'Введите ФИО' },
+    { max: 150, message: 'Не длиннее 150 символов' },
+]
+const emailRules: FormItemProps['rules'] = [
+    { required: true, message: 'Введите email' },
+    { type: 'email', message: 'Некорректный email' },
+    { max: 150, message: 'Не длиннее 150 символов' },
+]
+const roleRules: FormItemProps['rules'] = [{ required: true, message: 'Выберите роль' }]
+
 export default function UsersPage() {
     const [form] = Form.useForm<NewUserRequest>()
+    const [editForm] = Form.useForm<UpdateUserRequest>()
     const { message } = App.useApp()
-    const { user: currentUser } = useAuth()
+    const { user: currentUser, logout } = useAuth()
 
     const [creating, setCreating] = useState(false)
     const [createError, setCreateError] = useState<string | null>(null)
@@ -37,6 +57,11 @@ export default function UsersPage() {
     const [usersError, setUsersError] = useState<string | null>(null)
     const [listVersion, setListVersion] = useState(0)
     const [resettingUserId, setResettingUserId] = useState<number | null>(null)
+    const [updatingStatusUserId, setUpdatingStatusUserId] = useState<number | null>(null)
+    const [editingUser, setEditingUser] = useState<UserDto | null>(null)
+    const [savingUser, setSavingUser] = useState(false)
+    const [editError, setEditError] = useState<string | null>(null)
+    const [deletingUserId, setDeletingUserId] = useState<number | null>(null)
 
     useEffect(() => {
         const controller = new AbortController()
@@ -125,6 +150,72 @@ export default function UsersPage() {
         }
     }
 
+    const onUpdateUserStatus = async (user: UserDto, enabled: boolean) => {
+        setUpdatingStatusUserId(user.id)
+
+        try {
+            await updateUserStatus(user.id, enabled)
+            message.success(enabled
+                ? `Учётная запись ${user.login} разблокирована`
+                : `Учётная запись ${user.login} заблокирована`)
+
+            if (!enabled && user.id === currentUser?.id && await logout()) {
+                return
+            }
+            reloadUsers()
+        } catch (error) {
+            message.error(getErrorMessage(error, 'Не удалось изменить статус учётной записи'))
+        } finally {
+            setUpdatingStatusUserId(null)
+        }
+    }
+
+    const openEdit = (user: UserDto) => {
+        editForm.setFieldsValue({ fullName: user.fullName, email: user.email, role: user.role })
+        setEditError(null)
+        setEditingUser(user)
+    }
+
+    const onSaveUser = async (values: UpdateUserRequest) => {
+        if (!editingUser) return
+
+        setSavingUser(true)
+        setEditError(null)
+        try {
+            await updateUser(editingUser.id, {
+                fullName: values.fullName.trim(),
+                email: values.email.trim(),
+                role: values.role,
+            })
+            message.success(`Данные пользователя ${editingUser.login} обновлены`)
+            setEditingUser(null)
+            if (editingUser.id === currentUser?.id && values.role !== currentUser.role && await logout()) {
+                return
+            }
+            reloadUsers()
+        } catch (error) {
+            setEditError(getErrorMessage(error, 'Не удалось сохранить данные пользователя'))
+        } finally {
+            setSavingUser(false)
+        }
+    }
+
+    const onDeleteUser = async (user: UserDto) => {
+        setDeletingUserId(user.id)
+        try {
+            await deleteUser(user.id)
+            message.success(`Учётная запись ${user.login} удалена`)
+            if (user.id === currentUser?.id && await logout()) {
+                return
+            }
+            reloadUsers()
+        } catch (error) {
+            message.error(getErrorMessage(error, 'Не удалось удалить учётную запись'))
+        } finally {
+            setDeletingUserId(null)
+        }
+    }
+
     return (
         <>
             <Card style={{ maxWidth: 560 }}>
@@ -155,14 +246,7 @@ export default function UsersPage() {
                     onFinish={onFinish}
                     disabled={creating}
                 >
-                    <Form.Item
-                        name="fullName"
-                        label="ФИО"
-                        rules={[
-                            { required: true, whitespace: true, message: 'Введите ФИО' },
-                            { max: 150, message: 'Не длиннее 150 символов' },
-                        ]}
-                    >
+                    <Form.Item name="fullName" label="ФИО" rules={fullNameRules}>
                         <Input autoComplete="off" />
                     </Form.Item>
 
@@ -182,23 +266,11 @@ export default function UsersPage() {
                         <Input autoComplete="off" />
                     </Form.Item>
 
-                    <Form.Item
-                        name="email"
-                        label="Email"
-                        rules={[
-                            { required: true, message: 'Введите email' },
-                            { type: 'email', message: 'Некорректный email' },
-                            { max: 150, message: 'Не длиннее 150 символов' },
-                        ]}
-                    >
+                    <Form.Item name="email" label="Email" rules={emailRules}>
                         <Input autoComplete="off" />
                     </Form.Item>
 
-                    <Form.Item
-                        name="role"
-                        label="Роль"
-                        rules={[{ required: true, message: 'Выберите роль' }]}
-                    >
+                    <Form.Item name="role" label="Роль" rules={roleRules}>
                         <Select options={ROLE_OPTIONS} placeholder="Выберите роль" />
                     </Form.Item>
 
@@ -223,7 +295,7 @@ export default function UsersPage() {
                     dataSource={users}
                     loading={usersLoading}
                     pagination={false}
-                    scroll={{ x: 800 }}
+                    scroll={{ x: 1100 }}
                     locale={{ emptyText: 'Пользователи не найдены' }}
                     columns={[
                         { title: 'ФИО', dataIndex: 'fullName' },
@@ -235,37 +307,113 @@ export default function UsersPage() {
                             render: (_, user) => ROLE_LABELS[user.role],
                         },
                         {
+                            title: 'Статус',
+                            key: 'status',
+                            render: (_, user) => (
+                                <Tag color={user.enabled ? 'success' : 'error'}>
+                                    {user.enabled ? 'Активна' : 'Заблокирована'}
+                                </Tag>
+                            ),
+                        },
+                        {
                             title: 'Действия',
                             key: 'actions',
                             render: (_, user) => {
-                                if (user.id === currentUser?.id) {
-                                    return null
-                                }
+                                const isCurrentUser = user.id === currentUser?.id
+                                const statusAction = user.enabled ? 'Заблокировать' : 'Разблокировать'
+                                const accessChangePending = usersLoading || updatingStatusUserId !== null
+                                    || deletingUserId !== null || savingUser
 
                                 return (
-                                    <Popconfirm
-                                        title={`Сбросить пароль для ${user.login}?`}
-                                        description="Текущий пароль перестанет работать."
-                                        okText="Сбросить"
-                                        cancelText="Отмена"
-                                        okButtonProps={{ danger: true }}
-                                        disabled={resettingUserId !== null}
-                                        onConfirm={() => onResetPassword(user.id)}
-                                    >
-                                        <Button
-                                            size="small"
-                                            loading={resettingUserId === user.id}
-                                            disabled={resettingUserId !== null}
-                                        >
-                                            Сбросить пароль
+                                    <Space wrap>
+                                        <Button size="small" disabled={accessChangePending} onClick={() => openEdit(user)}>
+                                            Изменить
                                         </Button>
-                                    </Popconfirm>
+                                        {!isCurrentUser && (
+                                            <Popconfirm
+                                                title={`Сбросить пароль для ${user.login}?`}
+                                                description="Текущий пароль перестанет работать."
+                                                okText="Сбросить"
+                                                cancelText="Отмена"
+                                                okButtonProps={{ danger: true }}
+                                                disabled={resettingUserId !== null}
+                                                onConfirm={() => onResetPassword(user.id)}
+                                            >
+                                                <Button
+                                                    size="small"
+                                                    loading={resettingUserId === user.id}
+                                                    disabled={resettingUserId !== null}
+                                                >
+                                                    Сбросить пароль
+                                                </Button>
+                                            </Popconfirm>
+                                        )}
+                                        <Popconfirm
+                                            title={`${statusAction} учётную запись ${user.login}?`}
+                                            description={user.enabled && isCurrentUser
+                                                ? 'При блокировке своей учётной записи вы выйдете из системы.'
+                                                : undefined}
+                                            okText={statusAction}
+                                            cancelText="Отмена"
+                                            okButtonProps={{ danger: user.enabled }}
+                                            disabled={accessChangePending}
+                                            onConfirm={() => onUpdateUserStatus(user, !user.enabled)}
+                                        >
+                                            <Button
+                                                size="small"
+                                                danger={user.enabled}
+                                                loading={updatingStatusUserId === user.id}
+                                                disabled={accessChangePending}
+                                            >
+                                                {statusAction}
+                                            </Button>
+                                        </Popconfirm>
+                                        <Popconfirm
+                                            title={`Удалить учётную запись ${user.login}?`}
+                                            description={isCurrentUser
+                                                ? 'Удаление завершит ваш сеанс и удалит учётную запись без возможности восстановления.'
+                                                : 'Учётная запись будет удалена без возможности восстановления.'}
+                                            okText="Удалить"
+                                            cancelText="Отмена"
+                                            okButtonProps={{ danger: true }}
+                                            disabled={accessChangePending}
+                                            onConfirm={() => onDeleteUser(user)}
+                                        >
+                                            <Button size="small" danger loading={deletingUserId === user.id} disabled={accessChangePending}>
+                                                Удалить
+                                            </Button>
+                                        </Popconfirm>
+                                    </Space>
                                 )
                             },
                         },
                     ]}
                 />
             </Card>
+
+            <Modal
+                title={editingUser && `Изменить учётную запись ${editingUser.login}`}
+                open={editingUser !== null}
+                forceRender
+                okText="Сохранить"
+                cancelText="Отмена"
+                confirmLoading={savingUser}
+                onOk={() => editForm.submit()}
+                onCancel={() => { if (!savingUser) setEditingUser(null) }}
+            >
+                {editError && <Alert type="error" showIcon title={editError} style={{ marginBottom: 16 }} />}
+                <Form form={editForm} name="editUser" layout="vertical" onFinish={onSaveUser} disabled={savingUser}>
+                    <Form.Item name="fullName" label="ФИО" rules={fullNameRules}>
+                        <Input autoComplete="off" />
+                    </Form.Item>
+                    <Form.Item name="email" label="Email" rules={emailRules}>
+                        <Input autoComplete="off" />
+                    </Form.Item>
+                    <Form.Item name="role" label="Роль" rules={roleRules}>
+                        <Select options={ROLE_OPTIONS} placeholder="Выберите роль" />
+                    </Form.Item>
+                </Form>
+            </Modal>
         </>
     )
 }
