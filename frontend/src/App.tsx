@@ -5,9 +5,11 @@ import AuthProvider from './auth/AuthProvider'
 import RequireAuth from './auth/RequireAuth'
 import RequireRole from './auth/RequireRole'
 import AppLayout from './layout/AppLayout'
+import CatalogsPage from './pages/CatalogsPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
+import PurchaseOrdersPage from './pages/PurchaseOrdersPage'
 import UsersPage from './pages/UsersPage'
 
 // Порядок обёрток:
@@ -36,6 +38,10 @@ export default function App() {
                                     {/* Только для администратора */}
                                     <Route element={<RequireRole roles={['ADMIN']} />}>
                                         <Route path="/users" element={<UsersPage />} />
+                                        <Route path="/catalogs" element={<CatalogsPage />} />
+                                    </Route>
+                                    <Route element={<RequireRole roles={['PROCUREMENT_MANAGER']} />}>
+                                        <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />
                                     </Route>
                                 </Route>
                             </Route>
