@@ -4,23 +4,32 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import leti.coffeeroasteryerp.dto.procurement.PurchasePriceDto;
+import leti.coffeeroasteryerp.dto.procurement.PurchasePriceRequest;
 import leti.coffeeroasteryerp.model.Catalog;
 import leti.coffeeroasteryerp.storage.CatalogStorage;
+import leti.coffeeroasteryerp.storage.PurchasePriceStorage;
+import org.apache.coyote.BadRequestException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/catalogs")
 public class CatalogController {
     private final CatalogStorage catalogStorage;
+    private final PurchasePriceStorage priceStorage;
 
-    public CatalogController(final CatalogStorage catalogStorage) {
+    public CatalogController(final CatalogStorage catalogStorage, final PurchasePriceStorage priceStorage) {
         this.catalogStorage = catalogStorage;
+        this.priceStorage = priceStorage;
     }
 
     @GetMapping
@@ -38,6 +47,19 @@ public class CatalogController {
     @ResponseStatus(HttpStatus.CREATED)
     public void createItem(@Valid @RequestBody final NewItem request) {
         catalogStorage.createItem(request.name().strip(), request.category(), request.unit().strip());
+    }
+
+    @GetMapping("/purchase-prices")
+    public List<PurchasePriceDto> getPurchasePrices() {
+        return priceStorage.findAll();
+    }
+
+    @PutMapping("/purchase-prices")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void savePurchasePrice(@Valid @RequestBody final PurchasePriceRequest request) throws BadRequestException {
+        if (!priceStorage.save(request)) {
+            throw new BadRequestException("Выберите поставщика и позицию зелёного кофе либо упаковки");
+        }
     }
 
     public record NewCounterparty(
