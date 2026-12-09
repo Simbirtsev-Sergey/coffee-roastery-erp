@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class PurchaseOrderService {
@@ -46,8 +47,9 @@ public class PurchaseOrderService {
 
     @Transactional(rollbackFor = BadRequestException.class)
     public void updateOrder(final long orderId, final PurchaseOrderRequest request) throws BadRequestException {
-        String status = orderStorage.findStatusForUpdate(orderId).orElseThrow(() -> orderNotFound(orderId));
-        if (!"CREATED".equals(status)) {
+        PurchaseOrderStorage.OrderState state = orderStorage.findStateForUpdate(orderId)
+                .orElseThrow(() -> orderNotFound(orderId));
+        if (!"CREATED".equals(state.status())) {
             throw new ConflictException("Редактировать можно только заказ со статусом «Создан»");
         }
         if (!orderStorage.updateHeader(orderId, request.supplierId(), request.plannedDeliveryDate())) {
@@ -55,6 +57,34 @@ public class PurchaseOrderService {
         }
         orderStorage.deleteLines(orderId);
         saveLines(orderId, request.lines());
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void sendOrder(final long orderId) {
+        PurchaseOrderStorage.OrderState state = orderStorage.findStateForUpdate(orderId)
+                .orElseThrow(() -> orderNotFound(orderId));
+        if ("SENT".equals(state.status())) {
+            return;
+        }
+        if (!"CREATED".equals(state.status())) {
+            throw new ConflictException("Отправить можно только заказ со статусом «Создан»");
+        }
+        if (state.plannedDeliveryDate() == null) {
+            throw new ConflictException("Укажите плановую дату поставки");
+        }
+
+        List<PurchaseOrderStorage.ApplicablePrice> prices = orderStorage.findApplicablePrices(orderId);
+        if (prices.isEmpty()) {
+            throw new ConflictException("Добавьте хотя бы одну позицию заказа");
+        }
+        String itemsWithoutPrice = prices.stream().filter(price -> price.unitPrice() == null)
+                .map(PurchaseOrderStorage.ApplicablePrice::itemName).collect(Collectors.joining(", "));
+        if (!itemsWithoutPrice.isEmpty()) {
+            throw new ConflictException("Нет закупочной цены на дату заказа для позиций: " + itemsWithoutPrice);
+        }
+
+        orderStorage.fixPrices(orderId, prices);
+        orderStorage.markSent(orderId);
     }
 
     private void saveLines(final long orderId, final List<PurchaseOrderRequest.Line> lines) throws BadRequestException {

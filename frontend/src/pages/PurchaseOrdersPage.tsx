@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Alert, App, Button, Card, Flex, Form, Input, InputNumber, Modal, Select, Table } from 'antd'
+import { Alert, App, Button, Card, Flex, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Table } from 'antd'
 import type { Catalog } from '../api/catalogs'
 import { getErrorMessage } from '../api/errors'
 import {
-    createPurchaseOrder, getPurchaseOrder, getPurchaseOrderOptions, getPurchaseOrders, updatePurchaseOrder,
-    type CreatedPurchaseOrder, type PurchaseOrder, type PurchaseOrderPage, type PurchaseOrderRequest,
+    createPurchaseOrder, getPurchaseOrder, getPurchaseOrderOptions, getPurchaseOrders, sendPurchaseOrder, updatePurchaseOrder,
+    type CreatedPurchaseOrder, type PurchaseOrder, type PurchaseOrderDetails, type PurchaseOrderLine,
+    type PurchaseOrderPage, type PurchaseOrderRequest,
 } from '../api/procurement'
 
 const STATUS_LABELS: Record<string, string> = {
@@ -15,6 +16,7 @@ const STATUS_LABELS: Record<string, string> = {
 }
 
 const formatDate = (date: string) => date.split('-').reverse().join('.')
+const formatDecimal = (value: string | null) => value === null ? '—' : value.replace('.', ',')
 
 function PurchaseOrderFields({ options }: { options: Catalog | null }) {
     const suppliers = options?.counterparties.map(({ id, name }) => ({ value: id, label: name })) ?? []
@@ -72,6 +74,9 @@ export default function PurchaseOrdersPage() {
     const [editingOrder, setEditingOrder] = useState<PurchaseOrder | null>(null)
     const [editError, setEditError] = useState<string | null>(null)
     const [updating, setUpdating] = useState(false)
+    const [viewedOrder, setViewedOrder] = useState<PurchaseOrderDetails | null>(null)
+    const [sendError, setSendError] = useState<string | null>(null)
+    const [sending, setSending] = useState(false)
 
     useEffect(() => {
         const controller = new AbortController()
@@ -116,23 +121,47 @@ export default function PurchaseOrdersPage() {
         }
     }
 
-    const openOrder = async (id: number) => {
+    const openOrder = async (id: number, edit: boolean) => {
         setOpeningId(id)
         try {
             const { order, lines } = await getPurchaseOrder(id)
+            if (!edit) {
+                setSendError(null)
+                setViewedOrder({ order, lines })
+                return
+            }
             if (order.status !== 'CREATED') {
                 message.error('Редактировать можно только заказ со статусом «Создан»')
                 reloadOrders()
                 return
             }
             editForm.resetFields()
-            editForm.setFieldsValue({ supplierId: order.supplierId, plannedDeliveryDate: order.plannedDeliveryDate, lines })
+            editForm.setFieldsValue({
+                supplierId: order.supplierId,
+                plannedDeliveryDate: order.plannedDeliveryDate,
+                lines: lines.map(({ itemId, quantity }) => ({ itemId, quantity })),
+            })
             setEditError(null)
             setEditingOrder(order)
         } catch (error) {
             message.error(getErrorMessage(error, 'Не удалось открыть заказ'))
         } finally {
             setOpeningId(null)
+        }
+    }
+
+    const onSend = async (id: number) => {
+        setSending(true)
+        setSendError(null)
+        try {
+            await sendPurchaseOrder(id)
+            message.success(`Заказ №${id} переведён в статус «Отправлен»`)
+            setViewedOrder(null)
+            reloadOrders()
+        } catch (error) {
+            setSendError(getErrorMessage(error, 'Не удалось отправить заказ'))
+        } finally {
+            setSending(false)
         }
     }
 
@@ -163,7 +192,7 @@ export default function PurchaseOrdersPage() {
                     rowKey="id"
                     dataSource={orderPage?.orders ?? []}
                     loading={listLoading}
-                    scroll={{ x: 660 }}
+                    scroll={{ x: 780 }}
                     locale={{ emptyText: 'Заказов пока нет' }}
                     pagination={orderPage ? {
                         current: page, pageSize: orderPage.pageSize, total: orderPage.total,
@@ -174,14 +203,23 @@ export default function PurchaseOrdersPage() {
                         { title: 'Поставщик', dataIndex: 'supplierName' },
                         { title: 'Плановая дата поставки', render: (_, order) => formatDate(order.plannedDeliveryDate) },
                         { title: 'Статус', render: (_, order) => STATUS_LABELS[order.status] ?? order.status },
+                        { title: 'Стоимость', render: (_, order) => formatDecimal(order.totalAmount) },
                         {
                             title: 'Действия',
-                            render: (_, order) => order.status === 'CREATED' && (
-                                <Button size="small" loading={openingId === order.id}
-                                        disabled={listLoading || openingId !== null || !options || hasMissingOptions}
-                                        onClick={() => openOrder(order.id)}>
-                                    Изменить
-                                </Button>
+                            render: (_, order) => (
+                                <Space wrap>
+                                    <Button size="small" disabled={listLoading || openingId !== null}
+                                            onClick={() => openOrder(order.id, false)}>
+                                        Просмотр
+                                    </Button>
+                                    {order.status === 'CREATED' && (
+                                        <Button size="small"
+                                                disabled={listLoading || openingId !== null || !options || hasMissingOptions}
+                                                onClick={() => openOrder(order.id, true)}>
+                                            Изменить
+                                        </Button>
+                                    )}
+                                </Space>
                             ),
                         },
                     ]}
@@ -220,6 +258,49 @@ export default function PurchaseOrdersPage() {
                                             disabled={updating} onFinish={onUpdate}>
                     <PurchaseOrderFields options={options} />
                 </Form>
+            </Modal>
+            <Modal title={viewedOrder && `Заказ №${viewedOrder.order.id}`} open={viewedOrder !== null} width={920}
+                   onCancel={() => { if (!sending) setViewedOrder(null) }}
+                   footer={viewedOrder && (
+                       <Space>
+                           <Button disabled={sending} onClick={() => setViewedOrder(null)}>Закрыть</Button>
+                           {viewedOrder.order.status === 'CREATED' && (
+                               <Popconfirm title="Отправить заказ?" description="Цены позиций будут зафиксированы."
+                                           okText="Отправить" cancelText="Отмена"
+                                           disabled={viewedOrder.order.totalAmount === null || sending}
+                                           onConfirm={() => onSend(viewedOrder.order.id)}>
+                                   <Button type="primary" loading={sending} disabled={viewedOrder.order.totalAmount === null}>
+                                       Отправить
+                                   </Button>
+                               </Popconfirm>
+                           )}
+                       </Space>
+                   )}>
+                {viewedOrder && (
+                    <Flex vertical gap="middle">
+                        <div>
+                            <strong>{viewedOrder.order.supplierName}</strong>
+                            <div>Дата заказа — {formatDate(viewedOrder.order.orderDate)}</div>
+                            <div>Плановая дата поставки — {formatDate(viewedOrder.order.plannedDeliveryDate)}</div>
+                            <div>Статус — {STATUS_LABELS[viewedOrder.order.status] ?? viewedOrder.order.status}</div>
+                        </div>
+                        {sendError && <Alert type="error" showIcon title={sendError} />}
+                        {viewedOrder.order.status === 'CREATED' && viewedOrder.order.totalAmount === null && (
+                            <Alert type="warning" showIcon title="Для отправки нужна цена каждой позиции на дату заказа" />
+                        )}
+                        <Table<PurchaseOrderLine> rowKey="itemId" size="small" pagination={false} scroll={{ x: 760 }}
+                            dataSource={viewedOrder.lines} columns={[
+                                { title: 'Номенклатура', dataIndex: 'itemName' },
+                                { title: 'Ед.', dataIndex: 'unit' },
+                                { title: 'Заказано', render: (_, line) => formatDecimal(line.quantity) },
+                                { title: 'Цена за ед.', render: (_, line) => line.unitPrice === null ? 'Нет цены' : formatDecimal(line.unitPrice) },
+                                { title: 'Стоимость', render: (_, line) => formatDecimal(line.amount) },
+                                { title: 'Получено', render: (_, line) => formatDecimal(line.receivedQuantity) },
+                                { title: 'Осталось получить', render: (_, line) => formatDecimal(line.remainingQuantity) },
+                            ]} />
+                        <strong>Итого — {formatDecimal(viewedOrder.order.totalAmount)}</strong>
+                    </Flex>
+                )}
             </Modal>
         </Flex>
     )

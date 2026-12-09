@@ -17,13 +17,26 @@ export interface PurchaseOrder {
     id: number
     supplierId: number
     supplierName: string
+    orderDate: string
     plannedDeliveryDate: string
     status: string
+    totalAmount: string | null
+}
+
+export interface PurchaseOrderLine {
+    itemId: number
+    itemName: string
+    unit: string
+    quantity: string
+    unitPrice: string | null
+    amount: string | null
+    receivedQuantity: string
+    remainingQuantity: string
 }
 
 export interface PurchaseOrderDetails {
     order: PurchaseOrder
-    lines: PurchaseOrderRequest['lines']
+    lines: PurchaseOrderLine[]
 }
 
 export interface PurchaseOrderPage {
@@ -54,4 +67,8 @@ export async function getPurchaseOrder(id: number): Promise<PurchaseOrderDetails
 
 export async function updatePurchaseOrder(id: number, data: PurchaseOrderRequest): Promise<void> {
     await api.put(`/procurement/orders/${id}`, data)
+}
+
+export async function sendPurchaseOrder(id: number): Promise<void> {
+    await api.post(`/procurement/orders/${id}/send`)
 }

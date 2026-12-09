@@ -64,5 +64,11 @@ public class PurchaseOrderController {
         orderService.updateOrder(orderId, request);
     }
 
+    @PostMapping("/orders/{id}/send")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void sendOrder(@PathVariable("id") final long orderId) {
+        orderService.sendOrder(orderId);
+    }
+
     public record CreatedOrder(long id, String status, LocalDate plannedDeliveryDate) {}
 }

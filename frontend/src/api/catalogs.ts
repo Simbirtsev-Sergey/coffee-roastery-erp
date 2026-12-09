@@ -34,6 +34,15 @@ export interface Catalog {
     items: CatalogItem[]
 }
 
+export interface PurchasePriceRequest {
+    supplierId: number
+    itemId: number
+    validFrom: string
+    unitPrice: string
+}
+
+export type PurchasePrice = PurchasePriceRequest & { supplierName: string, itemName: string }
+
 export async function getCatalog(signal: AbortSignal): Promise<Catalog> {
     const response = await api.get<Catalog>('/catalogs', { signal })
     return response.data
@@ -45,4 +54,13 @@ export async function createCounterparty(data: NewCounterparty): Promise<void> {
 
 export async function createCatalogItem(data: NewCatalogItem): Promise<void> {
     await api.post('/catalogs/items', data)
+}
+
+export async function getPurchasePrices(signal: AbortSignal): Promise<PurchasePrice[]> {
+    const response = await api.get<PurchasePrice[]>('/catalogs/purchase-prices', { signal })
+    return response.data
+}
+
+export async function savePurchasePrice(data: PurchasePriceRequest): Promise<void> {
+    await api.put('/catalogs/purchase-prices', data)
 }
