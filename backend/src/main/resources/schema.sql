@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash        VARCHAR(100) NOT NULL,
     must_change_password BOOLEAN      NOT NULL DEFAULT TRUE,
     role                 VARCHAR(30)  NOT NULL,
-    enabled              BOOLEAN NOT  NULL DEFAULT TRUE,
+    enabled              BOOLEAN      NOT NULL DEFAULT TRUE,
     created_at           TIMESTAMPTZ  NOT NULL DEFAULT now(),
     CONSTRAINT users_role_check CHECK (role IN (
         'ADMIN', 'MANAGER', 'PROCUREMENT_MANAGER', 'SALES_MANAGER',

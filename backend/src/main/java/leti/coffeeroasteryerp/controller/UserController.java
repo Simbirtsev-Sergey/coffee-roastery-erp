@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import leti.coffeeroasteryerp.dto.auth.LoginResponse;
 import leti.coffeeroasteryerp.dto.user.ChangePasswordRequest;
 import leti.coffeeroasteryerp.dto.user.NewUserRequest;
+import leti.coffeeroasteryerp.dto.user.UpdateUserRequest;
+import leti.coffeeroasteryerp.dto.user.UpdateUserStatusRequest;
 import leti.coffeeroasteryerp.dto.user.UserCredentialsResponse;
 import leti.coffeeroasteryerp.dto.user.UserDto;
 import leti.coffeeroasteryerp.exception.ConflictException;
@@ -60,5 +62,32 @@ public class UserController {
     @GetMapping
     public List<UserDto> getUsers() {
         return userService.getUsers();
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Void> updateUser(
+            @PathVariable("id") final Long userId,
+            @Valid @RequestBody final UpdateUserRequest request
+    ) {
+        userService.updateUser(userId, request);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteUser(
+            @PathVariable("id") final Long userId,
+            @AuthenticationPrincipal final Jwt jwt
+    ) {
+        userService.deleteUser(userId, Long.valueOf(jwt.getSubject()));
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<Void> updateUserStatus(
+            @PathVariable("id") final Long userId,
+            @Valid @RequestBody final UpdateUserStatusRequest request
+    ) {
+        userService.updateUserStatus(userId, request.enabled());
+        return ResponseEntity.noContent().build();
     }
 }
