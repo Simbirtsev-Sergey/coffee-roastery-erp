@@ -42,6 +42,7 @@ export interface PurchasePriceRequest {
 }
 
 export type PurchasePrice = PurchasePriceRequest & { supplierName: string, itemName: string }
+export type PurchasePriceKey = Omit<PurchasePriceRequest, 'unitPrice'>
 
 export async function getCatalog(signal: AbortSignal): Promise<Catalog> {
     const response = await api.get<Catalog>('/catalogs', { signal })
@@ -79,4 +80,8 @@ export async function getPurchasePrices(signal: AbortSignal): Promise<PurchasePr
 
 export async function savePurchasePrice(data: PurchasePriceRequest): Promise<void> {
     await api.put('/catalogs/purchase-prices', data)
+}
+
+export async function deletePurchasePrice({ supplierId, itemId, validFrom }: PurchasePriceKey): Promise<void> {
+    await api.delete('/catalogs/purchase-prices', { params: { supplierId, itemId, validFrom } })
 }
