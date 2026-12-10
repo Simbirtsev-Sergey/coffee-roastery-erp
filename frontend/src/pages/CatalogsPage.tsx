@@ -6,6 +6,7 @@ import {
     type Catalog, type CatalogItem, type Counterparty, type NewCatalogItem, type NewCounterparty,
 } from '../api/catalogs'
 import { getErrorMessage } from '../api/errors'
+import PackagingSpecificationsCard from './PackagingSpecificationsCard'
 import PurchasePricesCard from './PurchasePricesCard'
 import RoastDegreesCard from './RoastDegreesCard'
 import SalesPricesCard from './SalesPricesCard'
@@ -180,6 +181,7 @@ export default function CatalogsPage() {
             <PurchasePricesCard catalog={catalog} />
             <SalesPricesCard catalog={catalog} />
             <RoastDegreesCard />
+            <PackagingSpecificationsCard catalog={catalog} />
         </Flex>
     )
 }

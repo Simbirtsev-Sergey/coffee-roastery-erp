@@ -101,3 +101,30 @@ export async function saveRoastDegree(id: number | null, data: RoastDegreeReques
 export async function deleteRoastDegree(id: number): Promise<void> {
     await api.delete(`/catalogs/roast-degrees/${id}`)
 }
+
+export interface PackagingSpecificationRequest {
+    finishedItemId: number
+    roastedCoffeeId: number
+    netWeightKg: string
+    materials: { itemId: number, quantity: string }[]
+}
+
+export interface PackagingSpecification extends PackagingSpecificationRequest {
+    id: number
+    finishedItemName: string
+    roastedCoffeeName: string
+    materials: { itemId: number, itemName: string, unit: string, quantity: string }[]
+}
+
+export async function getPackagingSpecifications(signal: AbortSignal): Promise<PackagingSpecification[]> {
+    return (await api.get<PackagingSpecification[]>('/catalogs/packaging-specifications', { signal })).data
+}
+
+export async function savePackagingSpecification(id: number | null, data: PackagingSpecificationRequest): Promise<void> {
+    if (id === null) await api.post('/catalogs/packaging-specifications', data)
+    else await api.put(`/catalogs/packaging-specifications/${id}`, data)
+}
+
+export async function deletePackagingSpecification(id: number): Promise<void> {
+    await api.delete(`/catalogs/packaging-specifications/${id}`)
+}
