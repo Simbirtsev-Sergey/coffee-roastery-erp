@@ -119,6 +119,15 @@ public class CatalogController {
         }
     }
 
+    @DeleteMapping("/sales-prices")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteSalesPrice(@RequestParam(required = false) final Long buyerId, @RequestParam final long itemId,
+                                 @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate validFrom) {
+        if (!salesPriceStorage.delete(buyerId, itemId, validFrom)) {
+            throw new NotFoundException("Продажная цена не найдена");
+        }
+    }
+
     public record NewCounterparty(
             @NotBlank(message = "Введите наименование контрагента") @Size(max = 150) String name,
             @NotNull(message = "Выберите тип лица") Catalog.PartyType partyType,
