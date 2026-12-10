@@ -52,6 +52,14 @@ export async function createCounterparty(data: NewCounterparty): Promise<void> {
     await api.post('/catalogs/counterparties', data)
 }
 
+export async function updateCounterparty(id: number, data: NewCounterparty): Promise<void> {
+    await api.put(`/catalogs/counterparties/${id}`, data)
+}
+
+export async function deleteCounterparty(id: number): Promise<void> {
+    await api.delete(`/catalogs/counterparties/${id}`)
+}
+
 export async function createCatalogItem(data: NewCatalogItem): Promise<void> {
     await api.post('/catalogs/items', data)
 }

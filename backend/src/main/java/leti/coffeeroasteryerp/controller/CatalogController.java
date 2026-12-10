@@ -14,6 +14,8 @@ import leti.coffeeroasteryerp.storage.SalesPriceStorage;
 import org.apache.coyote.BadRequestException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -46,6 +48,18 @@ public class CatalogController {
     @ResponseStatus(HttpStatus.CREATED)
     public void createCounterparty(@Valid @RequestBody final NewCounterparty request) {
         catalogStorage.createCounterparty(request.name().strip(), request.partyType(), request.kind());
+    }
+
+    @PutMapping("/counterparties/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateCounterparty(@PathVariable("id") final long id, @Valid @RequestBody final NewCounterparty request) {
+        catalogStorage.updateCounterparty(id, request.name().strip(), request.partyType(), request.kind());
+    }
+
+    @DeleteMapping("/counterparties/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCounterparty(@PathVariable("id") final long id) {
+        catalogStorage.deleteCounterparty(id);
     }
 
     @PostMapping("/items")

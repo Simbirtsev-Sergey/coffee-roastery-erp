@@ -36,15 +36,16 @@ public class SalesOrderStorage {
     public Optional<Long> insertOrder(final long buyerId, final long createdBy) {
         return jdbc.queryForList("""
                 INSERT INTO sales_orders (buyer_id, created_by)
-                SELECT id, ? FROM counterparties WHERE id = ? AND kind = 'BUYER' RETURNING id
+                SELECT id, ? FROM counterparties WHERE id = ? AND kind = 'BUYER' FOR SHARE RETURNING id
                 """, Long.class, createdBy, buyerId).stream().findFirst();
     }
 
     public boolean updateBuyer(final long orderId, final long buyerId) {
         return jdbc.update("""
-                UPDATE sales_orders o SET buyer_id = c.id FROM counterparties c
-                WHERE o.id = ? AND c.id = ? AND c.kind = 'BUYER'
-                """, orderId, buyerId) == 1;
+                UPDATE sales_orders o SET buyer_id = c.id
+                FROM (SELECT id FROM counterparties WHERE id = ? AND kind = 'BUYER' FOR SHARE) c
+                WHERE o.id = ?
+                """, buyerId, orderId) == 1;
     }
 
     public boolean insertLine(final long orderId, final long itemId, final BigDecimal quantity) {
