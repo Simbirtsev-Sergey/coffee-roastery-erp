@@ -1,0 +1,207 @@
+package leti.coffeeroasteryerp.service;
+
+import leti.coffeeroasteryerp.dto.sales.SalesOrderDto;
+import leti.coffeeroasteryerp.dto.sales.SalesOrderRequest;
+import leti.coffeeroasteryerp.exception.ConflictException;
+import leti.coffeeroasteryerp.exception.NotFoundException;
+import leti.coffeeroasteryerp.storage.SalesOrderStorage;
+import leti.coffeeroasteryerp.storage.SalesOrderStorage.PricedLine;
+import leti.coffeeroasteryerp.storage.SalesStockStorage;
+import leti.coffeeroasteryerp.storage.WarehouseOperationStorage;
+import org.apache.coyote.BadRequestException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static leti.coffeeroasteryerp.enums.StockLocation.FINISHED_GOODS_WAREHOUSE;
+
+@Service
+public class SalesOrderService {
+    private static final int PAGE_SIZE = 20;
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Europe/Moscow");
+
+    private final SalesOrderStorage orders;
+    private final SalesStockStorage stock;
+    private final WarehouseOperationStorage warehouse;
+
+    public SalesOrderService(final SalesOrderStorage orders, final SalesStockStorage stock,
+                             final WarehouseOperationStorage warehouse) {
+        this.orders = orders;
+        this.stock = stock;
+        this.warehouse = warehouse;
+    }
+
+    @Transactional(rollbackFor = BadRequestException.class)
+    public long createOrder(final SalesOrderRequest request, final long createdBy) throws BadRequestException {
+        long id = orders.insertOrder(request.buyerId(), createdBy).orElseThrow(SalesOrderService::invalidBuyer);
+        saveLines(id, request.lines());
+        return id;
+    }
+
+    @Transactional(rollbackFor = BadRequestException.class)
+    public void updateOrder(final long id, final SalesOrderRequest request) throws BadRequestException {
+        if (!"CREATED".equals(lockOrder(id))) {
+            throw new ConflictException("Редактировать можно только заказ со статусом «Создан»");
+        }
+        if (!orders.updateBuyer(id, request.buyerId())) {
+            throw invalidBuyer();
+        }
+        orders.deleteLines(id);
+        saveLines(id, request.lines());
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public SalesOrderDto.Page getOrders(final int page) {
+        return new SalesOrderDto.Page(orders.findOrders(PAGE_SIZE, (page - 1L) * PAGE_SIZE), orders.countOrders(), PAGE_SIZE);
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public SalesOrderDto.Details getOrder(final long id) {
+        SalesOrderDto order = orders.findOrder(id).orElseThrow(() -> notFound(id));
+        return new SalesOrderDto.Details(order, orders.findLines(id).stream().map(PricedLine::toDto).toList(),
+                stock.findReservations(id));
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void confirm(final long id) {
+        String status = lockOrder(id);
+        if ("CONFIRMED".equals(status)) {
+            return;
+        }
+        if (!"CREATED".equals(status)) {
+            throw new ConflictException("Подтвердить можно только заказ со статусом «Создан»");
+        }
+
+        List<PricedLine> lines = orders.findLines(id);
+        if (lines.isEmpty()) {
+            throw new ConflictException("Добавьте хотя бы одну позицию заказа");
+        }
+        for (PricedLine line : lines) {
+            if (line.unitPrice() == null) {
+                throw new ConflictException("Нет продажной цены на дату заказа для позиции «" + line.name() + "»");
+            }
+        }
+
+        Map<Long, List<SalesStockStorage.Lot>> lotsByItem = stock.lockEligibleLots(id, LocalDate.now(BUSINESS_ZONE)).stream()
+                .sorted(Comparator.comparing(SalesStockStorage.Lot::expiresOn).thenComparingLong(SalesStockStorage.Lot::id))
+                .collect(Collectors.groupingBy(SalesStockStorage.Lot::itemId));
+        for (PricedLine line : lines) {
+            reserveLine(id, line, lotsByItem.getOrDefault(line.itemId(), List.of()));
+        }
+        orders.fixPrices(id, lines);
+        orders.updateStatus(id, "CONFIRMED");
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void cancel(final long id) {
+        String status = lockOrder(id);
+        if ("CANCELLED".equals(status)) {
+            return;
+        }
+        if ("CONFIRMED".equals(status)) {
+            stock.lockReservedLots(id);
+            stock.release(id);
+        } else if (!"CREATED".equals(status)) {
+            throw new ConflictException("Отменить можно только созданный либо подтверждённый заказ");
+        }
+        orders.updateStatus(id, "CANCELLED");
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void ship(final long id) {
+        String status = lockOrder(id);
+        if ("SHIPPED".equals(status)) {
+            return;
+        }
+        if (!"CONFIRMED".equals(status)) {
+            throw new ConflictException("Отгрузить можно только подтверждённый заказ");
+        }
+
+        List<SalesStockStorage.ReservedLot> reserved = stock.lockReservedLots(id);
+        verifyFullReservation(id, reserved);
+        LocalDate shipmentDate = LocalDate.now(BUSINESS_ZONE);
+        for (SalesStockStorage.ReservedLot lot : reserved) {
+            if (lot.expiresOn() == null || lot.expiresOn().isBefore(shipmentDate)) {
+                throw new ConflictException("Партия «" + lot.number() + "» не годна на дату отгрузки");
+            }
+            var balance = warehouse.findBalance(lot.id(), FINISHED_GOODS_WAREHOUSE);
+            if (balance.physical().compareTo(lot.quantity()) < 0 || balance.available().signum() < 0) {
+                throw new ConflictException("Недостаточный остаток для отгрузки партии «" + lot.number() + "»");
+            }
+        }
+        for (SalesStockStorage.ReservedLot lot : reserved) {
+            stock.writeShipmentMovement(id, lot);
+        }
+        stock.release(id);
+        orders.markShipped(id);
+    }
+
+    private void reserveLine(final long id, final PricedLine line, final List<SalesStockStorage.Lot> lots) {
+        BigDecimal remaining = line.quantity();
+        for (SalesStockStorage.Lot lot : lots) {
+            BigDecimal available = warehouse.findBalance(lot.id(), FINISHED_GOODS_WAREHOUSE).available()
+                    .setScale(0, RoundingMode.DOWN);
+            if (available.signum() <= 0) {
+                continue;
+            }
+            BigDecimal quantity = remaining.min(available);
+            stock.reserve(id, lot.id(), quantity);
+            remaining = remaining.subtract(quantity);
+            if (remaining.signum() == 0) {
+                return;
+            }
+        }
+        throw new ConflictException("Недостаточно годной продукции для позиции «" + line.name() + "». Не хватает "
+                + remaining.toPlainString() + " уп.");
+    }
+
+    private void verifyFullReservation(final long id, final List<SalesStockStorage.ReservedLot> reserved) {
+        Map<Long, BigDecimal> remaining = orders.findLines(id).stream()
+                .collect(Collectors.toMap(PricedLine::itemId, PricedLine::quantity));
+        for (SalesStockStorage.ReservedLot lot : reserved) {
+            BigDecimal quantity = remaining.get(lot.itemId());
+            if (quantity == null || quantity.compareTo(lot.quantity()) < 0) {
+                throw new ConflictException("Резерв не соответствует позициям заказа");
+            }
+            remaining.put(lot.itemId(), quantity.subtract(lot.quantity()));
+        }
+        if (reserved.isEmpty() || remaining.values().stream().anyMatch(quantity -> quantity.signum() != 0)) {
+            throw new ConflictException("Для отгрузки нужен резерв на весь заказ");
+        }
+    }
+
+    private void saveLines(final long id, final List<SalesOrderRequest.Line> lines) throws BadRequestException {
+        Set<Long> itemIds = new HashSet<>();
+        for (SalesOrderRequest.Line line : lines) {
+            if (!itemIds.add(line.itemId())) {
+                throw new BadRequestException("Каждую позицию можно добавить в заказ один раз");
+            }
+            if (!orders.insertLine(id, line.itemId(), line.quantity())) {
+                throw new BadRequestException("Выберите позицию готовой продукции из справочника номенклатуры");
+            }
+        }
+    }
+
+    private String lockOrder(final long id) {
+        return orders.findStatusForUpdate(id).orElseThrow(() -> notFound(id));
+    }
+
+    private static NotFoundException notFound(final long id) {
+        return new NotFoundException("Заказ №" + id + " не найден");
+    }
+
+    private static BadRequestException invalidBuyer() {
+        return new BadRequestException("Выберите покупателя из справочника контрагентов");
+    }
+}

@@ -10,6 +10,7 @@ import ChangePasswordPage from './pages/ChangePasswordPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import PurchaseOrdersPage from './pages/PurchaseOrdersPage'
+import SalesOrdersPage from './pages/SalesOrdersPage'
 import UsersPage from './pages/UsersPage'
 import WarehouseReceiptsPage from './pages/WarehouseReceiptsPage'
 import WarehouseStockPage from './pages/WarehouseStockPage'
@@ -44,6 +45,9 @@ export default function App() {
                                     </Route>
                                     <Route element={<RequireRole roles={['PROCUREMENT_MANAGER']} />}>
                                         <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />
+                                    </Route>
+                                    <Route element={<RequireRole roles={['SALES_MANAGER']} />}>
+                                        <Route path="/sales/orders" element={<SalesOrdersPage />} />
                                     </Route>
                                     <Route element={<RequireRole roles={['STOREKEEPER']} />}>
                                         <Route path="/warehouse/stock" element={<WarehouseStockPage />} />

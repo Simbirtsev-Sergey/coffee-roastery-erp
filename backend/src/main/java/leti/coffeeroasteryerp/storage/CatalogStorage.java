@@ -10,6 +10,8 @@ import java.util.List;
 public class CatalogStorage {
     static final String SUPPLIER_CONDITION = "kind = 'SUPPLIER'";
     static final String PURCHASABLE_ITEM_CONDITION = "category IN ('GREEN_COFFEE', 'PACKAGING')";
+    static final String BUYER_CONDITION = "kind = 'BUYER'";
+    static final String FINISHED_GOODS_CONDITION = "category = 'FINISHED_GOODS'";
 
     private static final String COUNTERPARTIES = "SELECT id, name, party_type, kind FROM counterparties";
     private static final String ITEMS = "SELECT id, name, category, unit FROM catalog_items";
@@ -28,6 +30,13 @@ public class CatalogStorage {
         return new Catalog(
                 findCounterparties(COUNTERPARTIES + " WHERE " + SUPPLIER_CONDITION),
                 findItems(ITEMS + " WHERE " + PURCHASABLE_ITEM_CONDITION)
+        );
+    }
+
+    public Catalog findSalesOptions() {
+        return new Catalog(
+                findCounterparties(COUNTERPARTIES + " WHERE " + BUYER_CONDITION),
+                findItems(ITEMS + " WHERE " + FINISHED_GOODS_CONDITION)
         );
     }
 
