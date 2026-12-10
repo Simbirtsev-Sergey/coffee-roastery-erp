@@ -63,6 +63,14 @@ CREATE TABLE IF NOT EXISTS catalog_items (
     unit      VARCHAR(30)  NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS roast_degrees (
+    id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name          VARCHAR(150) NOT NULL,
+    loss_percent  NUMERIC(8,6) NOT NULL CHECK (loss_percent >= 0 AND loss_percent < 100)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS roast_degrees_name_idx ON roast_degrees (lower(name));
+
 CREATE TABLE IF NOT EXISTS purchase_orders (
     id                     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     supplier_id            BIGINT      NOT NULL REFERENCES counterparties(id),

@@ -85,3 +85,19 @@ export async function savePurchasePrice(data: PurchasePriceRequest): Promise<voi
 export async function deletePurchasePrice({ supplierId, itemId, validFrom }: PurchasePriceKey): Promise<void> {
     await api.delete('/catalogs/purchase-prices', { params: { supplierId, itemId, validFrom } })
 }
+
+export interface RoastDegreeRequest { name: string, lossPercent: string }
+export type RoastDegree = RoastDegreeRequest & { id: number }
+
+export async function getRoastDegrees(signal: AbortSignal): Promise<RoastDegree[]> {
+    return (await api.get<RoastDegree[]>('/catalogs/roast-degrees', { signal })).data
+}
+
+export async function saveRoastDegree(id: number | null, data: RoastDegreeRequest): Promise<void> {
+    if (id === null) await api.post('/catalogs/roast-degrees', data)
+    else await api.put(`/catalogs/roast-degrees/${id}`, data)
+}
+
+export async function deleteRoastDegree(id: number): Promise<void> {
+    await api.delete(`/catalogs/roast-degrees/${id}`)
+}
