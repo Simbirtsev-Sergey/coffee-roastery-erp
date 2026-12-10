@@ -40,6 +40,7 @@
 | `DELETE /api/catalogs/purchase-prices?supplierId=1&itemId=2&validFrom=2026-01-01` | ADMIN | удалить запись о закупочной цене с указанной датой начала действия |
 | `GET /api/catalogs/sales-prices` | ADMIN | получить базовые и индивидуальные продажные цены |
 | `PUT /api/catalogs/sales-prices` | ADMIN | сохранить цену по `buyerId`, `itemId`, `validFrom` и `unitPrice` |
+| `DELETE /api/catalogs/sales-prices?itemId=2&validFrom=2026-01-01` | ADMIN | удалить базовую цену либо индивидуальную при добавлении `buyerId` |
 | `GET /api/sales/order-options` | SALES_MANAGER | получить покупателей и готовую продукцию |
 | `GET /api/sales/orders?page=1` | SALES_MANAGER | получить список заказов по 20 записей на страницу |
 | `GET /api/sales/orders/{id}` | SALES_MANAGER | получить заказ, цены, стоимость и партии его резерва |

@@ -59,6 +59,7 @@ export interface SalesPriceRequest {
 }
 
 export type SalesPrice = SalesPriceRequest & { buyerName: string | null, itemName: string }
+export type SalesPriceKey = Omit<SalesPriceRequest, 'unitPrice'>
 
 export async function getSalesPrices(signal: AbortSignal): Promise<SalesPrice[]> {
     return (await api.get<SalesPrice[]>('/catalogs/sales-prices', { signal })).data
@@ -66,6 +67,10 @@ export async function getSalesPrices(signal: AbortSignal): Promise<SalesPrice[]>
 
 export async function saveSalesPrice(values: SalesPriceRequest): Promise<void> {
     await api.put('/catalogs/sales-prices', values)
+}
+
+export async function deleteSalesPrice({ buyerId, itemId, validFrom }: SalesPriceKey): Promise<void> {
+    await api.delete('/catalogs/sales-prices', { params: { buyerId, itemId, validFrom } })
 }
 
 export async function getSalesOptions(signal: AbortSignal): Promise<Catalog> {

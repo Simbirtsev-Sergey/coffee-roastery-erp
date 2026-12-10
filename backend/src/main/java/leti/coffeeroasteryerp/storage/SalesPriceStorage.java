@@ -39,4 +39,9 @@ public class SalesPriceStorage {
                 """, request.buyerId(), request.validFrom(), request.unitPrice(), request.itemId(),
                 request.buyerId(), request.buyerId()) == 1;
     }
+
+    public boolean delete(final Long buyerId, final long itemId, final LocalDate validFrom) {
+        return jdbc.update("DELETE FROM sales_prices WHERE buyer_id IS NOT DISTINCT FROM ?::bigint AND item_id = ? AND valid_from = ?",
+                buyerId, itemId, validFrom) == 1;
+    }
 }
