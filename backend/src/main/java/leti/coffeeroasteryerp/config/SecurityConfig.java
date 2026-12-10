@@ -57,6 +57,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/users/**").hasRole("ADMIN")
                         .requestMatchers("/api/catalogs/**").hasRole("ADMIN")
                         .requestMatchers("/api/procurement/**").hasRole("PROCUREMENT_MANAGER")
+                        .requestMatchers("/api/warehouse/**").hasRole("STOREKEEPER")
                         .anyRequest().hasAnyRole(ALL_ROLES))
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt

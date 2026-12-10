@@ -102,3 +102,74 @@ SELECT l.order_id, l.item_id, l.quantity,
            ORDER BY p.valid_from DESC LIMIT 1
        ) ELSE l.fixed_unit_price END AS unit_price
 FROM purchase_order_lines l JOIN purchase_orders o ON o.id = l.order_id;
+
+CREATE TABLE IF NOT EXISTS stock_lots (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    item_id     BIGINT      NOT NULL REFERENCES catalog_items(id),
+    lot_number  VARCHAR(80) NOT NULL,
+    expires_on  DATE,
+    UNIQUE (item_id, lot_number)
+);
+
+CREATE TABLE IF NOT EXISTS stock_movements (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    lot_id      BIGINT         NOT NULL REFERENCES stock_lots(id),
+    location    VARCHAR(30)    NOT NULL CHECK (location IN (
+        'RAW_MATERIAL_WAREHOUSE', 'PRODUCTION', 'FINISHED_GOODS_WAREHOUSE'
+    )),
+    quantity    NUMERIC(18, 6) NOT NULL CHECK (quantity <> 0),
+    created_at  TIMESTAMPTZ    NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS stock_movements_location_lot_idx
+    ON stock_movements (location, lot_id);
+
+CREATE OR REPLACE VIEW stock_balances AS
+SELECT lot_id, location, sum(quantity) AS quantity
+FROM stock_movements
+GROUP BY lot_id, location
+HAVING sum(quantity) <> 0;
+
+ALTER TABLE stock_lots ADD COLUMN IF NOT EXISTS origin VARCHAR(30)
+    CHECK (origin IN ('PURCHASE_RECEIPT', 'PACKAGING'));
+
+CREATE TABLE IF NOT EXISTS warehouse_operations (
+    id               UUID        PRIMARY KEY,
+    kind             VARCHAR(30) NOT NULL CHECK (kind IN ('PURCHASE_RECEIPT', 'PRODUCTION_TRANSFER', 'FINISHED_GOODS_RECEIPT')),
+    request_payload  JSONB       NOT NULL,
+    posted_by        BIGINT      REFERENCES users(id) ON DELETE SET NULL,
+    posted_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE stock_movements
+    ADD COLUMN IF NOT EXISTS operation_id UUID REFERENCES warehouse_operations(id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS stock_movements_operation_lot_location_idx
+    ON stock_movements (operation_id, lot_id, location);
+
+ALTER TABLE purchase_receipts
+    ADD COLUMN IF NOT EXISTS operation_id UUID REFERENCES warehouse_operations(id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS purchase_receipts_operation_idx ON purchase_receipts (operation_id);
+
+ALTER TABLE purchase_receipt_lines
+    ADD COLUMN IF NOT EXISTS lot_id BIGINT REFERENCES stock_lots(id);
+
+CREATE TABLE IF NOT EXISTS stock_reservations (
+    id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    lot_id       BIGINT         NOT NULL REFERENCES stock_lots(id),
+    location     VARCHAR(30)    NOT NULL CHECK (location IN (
+        'RAW_MATERIAL_WAREHOUSE', 'PRODUCTION', 'FINISHED_GOODS_WAREHOUSE'
+    )),
+    quantity     NUMERIC(18, 6) NOT NULL CHECK (quantity > 0),
+    released_at  TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS stock_reservations_active_idx
+    ON stock_reservations (lot_id, location) WHERE released_at IS NULL;
+
+CREATE OR REPLACE VIEW active_stock_reservations AS
+SELECT lot_id, location, sum(quantity) AS quantity
+FROM stock_reservations
+WHERE released_at IS NULL
+GROUP BY lot_id, location;
