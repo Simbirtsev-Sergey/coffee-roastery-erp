@@ -41,6 +41,10 @@
 | `GET /api/catalogs/sales-prices` | ADMIN | получить базовые и индивидуальные продажные цены |
 | `PUT /api/catalogs/sales-prices` | ADMIN | сохранить цену по `buyerId`, `itemId`, `validFrom` и `unitPrice` |
 | `DELETE /api/catalogs/sales-prices?itemId=2&validFrom=2026-01-01` | ADMIN | удалить базовую цену либо индивидуальную при добавлении `buyerId` |
+| `GET /api/catalogs/roast-degrees` | ADMIN | получить степени обжарки |
+| `POST /api/catalogs/roast-degrees` | ADMIN | добавить степень по `name` и `lossPercent` |
+| `PUT /api/catalogs/roast-degrees/{id}` | ADMIN | изменить название и норматив ужарки |
+| `DELETE /api/catalogs/roast-degrees/{id}` | ADMIN | удалить степень обжарки |
 | `GET /api/sales/order-options` | SALES_MANAGER | получить покупателей и готовую продукцию |
 | `GET /api/sales/orders?page=1` | SALES_MANAGER | получить список заказов по 20 записей на страницу |
 | `GET /api/sales/orders/{id}` | SALES_MANAGER | получить заказ, цены, стоимость и партии его резерва |

@@ -7,6 +7,7 @@ import {
 } from '../api/catalogs'
 import { getErrorMessage } from '../api/errors'
 import PurchasePricesCard from './PurchasePricesCard'
+import RoastDegreesCard from './RoastDegreesCard'
 import SalesPricesCard from './SalesPricesCard'
 
 const optionsFrom = (labels: Record<string, string>) =>
@@ -178,6 +179,7 @@ export default function CatalogsPage() {
             </Card>
             <PurchasePricesCard catalog={catalog} />
             <SalesPricesCard catalog={catalog} />
+            <RoastDegreesCard />
         </Flex>
     )
 }
