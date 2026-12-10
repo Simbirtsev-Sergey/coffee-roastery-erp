@@ -11,6 +11,8 @@ import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import PurchaseOrdersPage from './pages/PurchaseOrdersPage'
 import UsersPage from './pages/UsersPage'
+import WarehouseReceiptsPage from './pages/WarehouseReceiptsPage'
+import WarehouseStockPage from './pages/WarehouseStockPage'
 
 // Порядок обёрток:
 //   ConfigProvider — русский язык и цвета Ant Design;
@@ -42,6 +44,10 @@ export default function App() {
                                     </Route>
                                     <Route element={<RequireRole roles={['PROCUREMENT_MANAGER']} />}>
                                         <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />
+                                    </Route>
+                                    <Route element={<RequireRole roles={['STOREKEEPER']} />}>
+                                        <Route path="/warehouse/stock" element={<WarehouseStockPage />} />
+                                        <Route path="/warehouse/purchase-receipts" element={<WarehouseReceiptsPage />} />
                                     </Route>
                                 </Route>
                             </Route>

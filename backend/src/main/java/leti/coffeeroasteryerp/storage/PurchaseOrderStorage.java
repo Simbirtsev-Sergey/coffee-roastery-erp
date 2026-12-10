@@ -12,6 +12,7 @@ import java.util.Optional;
 
 @Repository
 public class PurchaseOrderStorage {
+    private static final String RECEIVABLE_STATUSES = "('SENT', 'PARTIALLY_RECEIVED')";
     private static final String SELECT_ORDER = """
         SELECT o.id, o.supplier_id, c.name AS supplier_name, (o.created_at AT TIME ZONE 'Europe/Moscow')::date AS order_date,
                o.planned_delivery_date, o.status, totals.total_amount
@@ -81,6 +82,15 @@ public class PurchaseOrderStorage {
         return jdbc.queryForObject("SELECT count(*) FROM purchase_orders", Long.class);
     }
 
+    public List<PurchaseOrderDto> findReceivableOrders(final int limit, final long offset) {
+        return jdbc.query(SELECT_ORDER + " WHERE o.status IN " + RECEIVABLE_STATUSES + " ORDER BY o.id DESC LIMIT ? OFFSET ?",
+                ORDER_MAPPER, limit, offset);
+    }
+
+    public long countReceivableOrders() {
+        return jdbc.queryForObject("SELECT count(*) FROM purchase_orders WHERE status IN " + RECEIVABLE_STATUSES, Long.class);
+    }
+
     public Optional<PurchaseOrderDto> findOrder(final long orderId) {
         return jdbc.query(SELECT_ORDER + " WHERE o.id = ?", ORDER_MAPPER, orderId).stream().findFirst();
     }
@@ -120,7 +130,11 @@ public class PurchaseOrderStorage {
     }
 
     public void markSent(final long orderId) {
-        jdbc.update("UPDATE purchase_orders SET status = 'SENT' WHERE id = ?", orderId);
+        updateStatus(orderId, "SENT");
+    }
+
+    public void updateStatus(final long orderId, final String status) {
+        jdbc.update("UPDATE purchase_orders SET status = ? WHERE id = ?", status, orderId);
     }
 
     public boolean updateHeader(final long orderId, final long supplierId, final LocalDate plannedDeliveryDate) {

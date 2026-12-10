@@ -1,0 +1,98 @@
+package leti.coffeeroasteryerp.storage;
+
+import leti.coffeeroasteryerp.enums.StockLocation;
+import leti.coffeeroasteryerp.exception.ConflictException;
+import leti.coffeeroasteryerp.model.Catalog;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Optional;
+import java.util.UUID;
+
+@Repository
+public class WarehouseOperationStorage {
+    private final JdbcTemplate jdbc;
+
+    public WarehouseOperationStorage(final JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public boolean startOperation(final UUID operationId, final Kind kind, final String payload, final long postedBy) {
+        int created = jdbc.update("""
+                INSERT INTO warehouse_operations (id, kind, request_payload, posted_by)
+                VALUES (?, ?, ?::jsonb, ?) ON CONFLICT (id) DO NOTHING
+                """, operationId, kind.name(), payload, postedBy);
+        if (created == 1) {
+            return true;
+        }
+
+        boolean matches = Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM warehouse_operations WHERE id = ? AND kind = ? AND request_payload = ?::jsonb)
+                """, Boolean.class, operationId, kind.name(), payload));
+        if (!matches) {
+            throw new ConflictException("Этот идентификатор уже использован для операции с другими данными");
+        }
+        return false;
+    }
+
+    public long insertPurchaseReceipt(final long orderId, final UUID operationId) {
+        return jdbc.queryForObject("""
+                INSERT INTO purchase_receipts (order_id, status, operation_id) VALUES (?, 'POSTED', ?) RETURNING id
+                """, Long.class, orderId, operationId);
+    }
+
+    public Optional<Long> insertPurchasedLot(final long itemId, final String lotNumber, final LocalDate expiresOn) {
+        return jdbc.queryForList("""
+                INSERT INTO stock_lots (item_id, lot_number, expires_on, origin) VALUES (?, ?, ?, 'PURCHASE_RECEIPT')
+                ON CONFLICT (item_id, lot_number) DO NOTHING RETURNING id
+                """, Long.class, itemId, lotNumber, expiresOn).stream().findFirst();
+    }
+
+    public void insertReceiptLine(final long receiptId, final long orderId, final long itemId,
+                                  final long lotId, final BigDecimal quantity) {
+        jdbc.update("""
+                INSERT INTO purchase_receipt_lines (receipt_id, order_id, item_id, lot_id, quantity) VALUES (?, ?, ?, ?, ?)
+                """, receiptId, orderId, itemId, lotId, quantity);
+    }
+
+    public Optional<Lot> findLotForUpdate(final long lotId) {
+        return jdbc.query("""
+                SELECT l.lot_number, l.origin, i.category FROM stock_lots l
+                JOIN catalog_items i ON i.id = l.item_id WHERE l.id = ? FOR UPDATE OF l
+                """, (row, index) -> new Lot(row.getString("lot_number"), row.getString("origin"),
+                Catalog.ItemCategory.valueOf(row.getString("category"))), lotId).stream().findFirst();
+    }
+
+    public Balance findBalance(final long lotId, final StockLocation location) {
+        return jdbc.queryForObject("""
+                SELECT coalesce(b.quantity, 0) AS physical, coalesce(b.quantity, 0) - coalesce(r.quantity, 0) AS available
+                FROM stock_lots l
+                LEFT JOIN stock_balances b ON b.lot_id = l.id AND b.location = ?
+                LEFT JOIN active_stock_reservations r ON r.lot_id = l.id AND r.location = ?
+                WHERE l.id = ?
+                """, (row, index) -> new Balance(row.getBigDecimal("physical"), row.getBigDecimal("available")),
+                location.name(), location.name(), lotId);
+    }
+
+    public boolean hasFinishedGoodsReceipt(final long lotId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM stock_movements m JOIN warehouse_operations o ON o.id = m.operation_id
+                               WHERE m.lot_id = ? AND m.location = 'FINISHED_GOODS_WAREHOUSE'
+                                 AND o.kind = 'FINISHED_GOODS_RECEIPT')
+                """, Boolean.class, lotId));
+    }
+
+    public void addMovement(final UUID operationId, final long lotId, final StockLocation location,
+                            final BigDecimal quantity) {
+        jdbc.update("INSERT INTO stock_movements (operation_id, lot_id, location, quantity) VALUES (?, ?, ?, ?)",
+                operationId, lotId, location.name(), quantity);
+    }
+
+    public enum Kind { PURCHASE_RECEIPT, PRODUCTION_TRANSFER, FINISHED_GOODS_RECEIPT }
+
+    public record Lot(String number, String origin, Catalog.ItemCategory category) {}
+
+    public record Balance(BigDecimal physical, BigDecimal available) {}
+}
