@@ -2,10 +2,9 @@ package leti.coffeeroasteryerp.enums;
 
 public enum Role {
     ADMIN,
-    MANAGER,
-    PROCUREMENT_MANAGER,
     SALES_MANAGER,
+    PROCUREMENT_MANAGER,
     STOREKEEPER,
-    TECHNOLOGIST,
-    ACCOUNTANT
+    PRODUCTION_MANAGER,
+    DIRECTOR
 }

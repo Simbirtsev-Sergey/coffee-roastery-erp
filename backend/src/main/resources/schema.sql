@@ -8,9 +8,8 @@ CREATE TABLE IF NOT EXISTS users (
     role                 VARCHAR(30)  NOT NULL,
     enabled              BOOLEAN      NOT NULL DEFAULT TRUE,
     created_at           TIMESTAMPTZ  NOT NULL DEFAULT now(),
-    CONSTRAINT users_role_check CHECK (role IN (
-        'ADMIN', 'MANAGER', 'PROCUREMENT_MANAGER', 'SALES_MANAGER',
-        'STOREKEEPER', 'TECHNOLOGIST', 'ACCOUNTANT'
+    CONSTRAINT users_allowed_role_check CHECK (role IN (
+        'ADMIN', 'SALES_MANAGER', 'PROCUREMENT_MANAGER', 'STOREKEEPER', 'PRODUCTION_MANAGER', 'DIRECTOR'
     ))
 );
 
@@ -28,6 +27,25 @@ CREATE TABLE IF NOT EXISTS refresh_sessions (
 
 CREATE INDEX IF NOT EXISTS refresh_sessions_user_id_idx
     ON refresh_sessions (user_id);
+
+DO '
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                   WHERE conrelid = ''users''::regclass AND conname = ''users_allowed_role_check'') THEN
+        ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+
+        UPDATE users SET role = ''DIRECTOR'' WHERE role = ''MANAGER'';
+        UPDATE users SET role = ''PRODUCTION_MANAGER'' WHERE role = ''TECHNOLOGIST'';
+        DELETE FROM users WHERE role = ''ACCOUNTANT'';
+
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                       WHERE conrelid = ''users''::regclass AND conname = ''users_allowed_role_check'') THEN
+            ALTER TABLE users ADD CONSTRAINT users_allowed_role_check CHECK (role IN (
+                ''ADMIN'', ''SALES_MANAGER'', ''PROCUREMENT_MANAGER'', ''STOREKEEPER'', ''PRODUCTION_MANAGER'', ''DIRECTOR''
+            ));
+        END IF;
+    END IF;
+END';
 
 CREATE TABLE IF NOT EXISTS counterparties (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
