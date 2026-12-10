@@ -33,6 +33,8 @@
 | `PUT /api/catalogs/counterparties/{id}` | ADMIN | обновить наименование, тип лица и вид контрагента |
 | `DELETE /api/catalogs/counterparties/{id}` | ADMIN | удалить контрагента, свободного от ссылок заказов и цен |
 | `POST /api/catalogs/items` | ADMIN | добавить позицию через `name`, `category` и `unit` |
+| `PUT /api/catalogs/items/{id}` | ADMIN | изменить наименование, категорию и единицу измерения |
+| `DELETE /api/catalogs/items/{id}` | ADMIN | удалить позицию, свободную от ссылок |
 | `GET /api/catalogs/purchase-prices` | ADMIN | получить справочник закупочных цен |
 | `PUT /api/catalogs/purchase-prices` | ADMIN | сохранить цену по `supplierId`, `itemId`, `validFrom` и `unitPrice` |
 | `GET /api/catalogs/sales-prices` | ADMIN | получить базовые и индивидуальные продажные цены |

@@ -34,7 +34,7 @@ public class SalesPriceStorage {
                 SELECT ?::bigint, i.id, ?, ? FROM catalog_items i
                 WHERE i.id = ? AND i.category = 'FINISHED_GOODS' AND (
                     ?::bigint IS NULL OR EXISTS (SELECT 1 FROM counterparties WHERE id = ? AND kind = 'BUYER' FOR SHARE)
-                )
+                ) FOR SHARE OF i
                 ON CONFLICT (buyer_id, item_id, valid_from) DO UPDATE SET unit_price = EXCLUDED.unit_price
                 """, request.buyerId(), request.validFrom(), request.unitPrice(), request.itemId(),
                 request.buyerId(), request.buyerId()) == 1;

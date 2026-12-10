@@ -64,6 +64,14 @@ export async function createCatalogItem(data: NewCatalogItem): Promise<void> {
     await api.post('/catalogs/items', data)
 }
 
+export async function updateCatalogItem(id: number, data: NewCatalogItem): Promise<void> {
+    await api.put(`/catalogs/items/${id}`, data)
+}
+
+export async function deleteCatalogItem(id: number): Promise<void> {
+    await api.delete(`/catalogs/items/${id}`)
+}
+
 export async function getPurchasePrices(signal: AbortSignal): Promise<PurchasePrice[]> {
     const response = await api.get<PurchasePrice[]>('/catalogs/purchase-prices', { signal })
     return response.data

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Alert, App, Button, Card, Flex, Form, Input, Popconfirm, Select, Space, Table } from 'antd'
 import {
     COUNTERPARTY_KIND_LABELS, ITEM_CATEGORY_LABELS, PARTY_TYPE_LABELS,
-    createCatalogItem, createCounterparty, deleteCounterparty, getCatalog, updateCounterparty,
+    createCatalogItem, createCounterparty, deleteCatalogItem, deleteCounterparty, getCatalog, updateCatalogItem, updateCounterparty,
     type Catalog, type CatalogItem, type Counterparty, type NewCatalogItem, type NewCounterparty,
 } from '../api/catalogs'
 import { getErrorMessage } from '../api/errors'
@@ -21,6 +21,7 @@ export default function CatalogsPage() {
     const [revision, setRevision] = useState(0)
     const [saving, setSaving] = useState<'counterparty' | 'item' | null>(null)
     const [editingCounterparty, setEditingCounterparty] = useState<number | null>(null)
+    const [editingItem, setEditingItem] = useState<number | null>(null)
 
     useEffect(() => {
         const controller = new AbortController()
@@ -51,6 +52,11 @@ export default function CatalogsPage() {
     const resetCounterparty = () => {
         counterpartyForm.resetFields()
         setEditingCounterparty(null)
+    }
+
+    const resetItem = () => {
+        itemForm.resetFields()
+        setEditingItem(null)
     }
 
     return (
@@ -119,7 +125,8 @@ export default function CatalogsPage() {
                     form={itemForm}
                     layout="vertical"
                     disabled={saving !== null}
-                    onFinish={(value) => submit('item', () => createCatalogItem(value), itemForm.resetFields)}
+                    onFinish={(value) => submit('item', () => editingItem === null
+                        ? createCatalogItem(value) : updateCatalogItem(editingItem, value), resetItem)}
                 >
                     <Flex gap="middle" align="end" wrap="wrap">
                         <Form.Item name="name" label="Наименование" rules={[{ required: true, whitespace: true, max: 150 }]}>
@@ -132,7 +139,12 @@ export default function CatalogsPage() {
                             <Input placeholder="кг, шт." />
                         </Form.Item>
                         <Form.Item>
-                            <Button type="primary" htmlType="submit" loading={saving === 'item'}>Добавить позицию</Button>
+                            <Space wrap>
+                                <Button type="primary" htmlType="submit" loading={saving === 'item'}>
+                                    {editingItem === null ? 'Добавить позицию' : 'Сохранить позицию'}
+                                </Button>
+                                {editingItem !== null && <Button onClick={resetItem}>Отмена</Button>}
+                            </Space>
                         </Form.Item>
                     </Flex>
                 </Form>
@@ -145,6 +157,22 @@ export default function CatalogsPage() {
                         { title: 'Наименование', dataIndex: 'name' },
                         { title: 'Категория', render: (_, row) => ITEM_CATEGORY_LABELS[row.category] },
                         { title: 'Ед. изм.', dataIndex: 'unit' },
+                        { title: 'Действия', render: (_, row) => (
+                            <Space wrap>
+                                <Button size="small" disabled={saving !== null} onClick={() => {
+                                    const { name, category, unit } = row
+                                    itemForm.setFieldsValue({ name, category, unit })
+                                    setEditingItem(row.id)
+                                }}>Изменить</Button>
+                                <Popconfirm title={`Удалить позицию «${row.name}»?`} okText="Удалить" cancelText="Отмена"
+                                    okButtonProps={{ danger: true }} disabled={saving !== null}
+                                    onConfirm={() => submit('item', () => deleteCatalogItem(row.id), () => {
+                                        if (editingItem === row.id) resetItem()
+                                    }, 'Позиция удалена')}>
+                                    <Button size="small" danger disabled={saving !== null}>Удалить</Button>
+                                </Popconfirm>
+                            </Space>
+                        ) },
                     ]}
                 />
             </Card>

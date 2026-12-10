@@ -88,6 +88,40 @@ public class CatalogStorage {
         jdbc.update("INSERT INTO catalog_items (name, category, unit) VALUES (?, ?, ?)", name, category.name(), unit);
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void updateItem(final long id, final String name, final Catalog.ItemCategory category, final String unit) {
+        Catalog.Item item = jdbc.query(ITEMS + " WHERE id = ? FOR UPDATE", (row, index) -> new Catalog.Item(
+                row.getLong("id"), row.getString("name"), Catalog.ItemCategory.valueOf(row.getString("category")),
+                row.getString("unit")
+        ), id).stream().findFirst().orElseThrow(() -> new NotFoundException("Позиция номенклатуры не найдена"));
+        if ((item.category() != category || !item.unit().equals(unit)) && itemIsUsed(id)) {
+            throw new ConflictException("Категория или единица измерения уже используются в ценах, партиях или заказах");
+        }
+        jdbc.update("UPDATE catalog_items SET name = ?, category = ?, unit = ? WHERE id = ?", name, category.name(), unit, id);
+    }
+
+    public void deleteItem(final long id) {
+        try {
+            if (jdbc.update("DELETE FROM catalog_items WHERE id = ?", id) == 0) {
+                throw new NotFoundException("Позиция номенклатуры не найдена");
+            }
+        } catch (DataIntegrityViolationException exception) {
+            throw new ConflictException("Позиция номенклатуры используется в ценах, партиях или заказах");
+        }
+    }
+
+    private boolean itemIsUsed(final long id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM purchase_order_lines WHERE item_id = ?
+                    UNION ALL SELECT 1 FROM sales_order_lines WHERE item_id = ?
+                    UNION ALL SELECT 1 FROM purchase_prices WHERE item_id = ?
+                    UNION ALL SELECT 1 FROM sales_prices WHERE item_id = ?
+                    UNION ALL SELECT 1 FROM stock_lots WHERE item_id = ?
+                )
+                """, Boolean.class, id, id, id, id, id));
+    }
+
     private List<Catalog.Counterparty> findCounterparties(final String query) {
         return jdbc.query(query + " ORDER BY name, id", (row, index) -> new Catalog.Counterparty(
                 row.getLong("id"), row.getString("name"), Catalog.PartyType.valueOf(row.getString("party_type")),

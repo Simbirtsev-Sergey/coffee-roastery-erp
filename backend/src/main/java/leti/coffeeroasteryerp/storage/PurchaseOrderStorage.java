@@ -43,7 +43,7 @@ public class PurchaseOrderStorage {
 
     private static final String INSERT_LINE = """
         INSERT INTO purchase_order_lines (order_id, item_id, quantity)
-        SELECT ?, id, ? FROM catalog_items WHERE id = ? AND %s
+        SELECT ?, id, ? FROM catalog_items WHERE id = ? AND %s FOR SHARE
         """.formatted(CatalogStorage.PURCHASABLE_ITEM_CONDITION);
 
     private static final String UPDATE_ORDER = """

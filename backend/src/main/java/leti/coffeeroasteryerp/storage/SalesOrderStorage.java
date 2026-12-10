@@ -51,7 +51,7 @@ public class SalesOrderStorage {
     public boolean insertLine(final long orderId, final long itemId, final BigDecimal quantity) {
         return jdbc.update("""
                 INSERT INTO sales_order_lines (order_id, item_id, quantity)
-                SELECT ?, id, ? FROM catalog_items WHERE id = ? AND category = 'FINISHED_GOODS'
+                SELECT ?, id, ? FROM catalog_items WHERE id = ? AND category = 'FINISHED_GOODS' FOR SHARE
                 """, orderId, quantity, itemId) == 1;
     }
 
