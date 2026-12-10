@@ -30,6 +30,8 @@
 | `PUT /api/users/me/password` | вошедшим | сменить свой пароль |
 | `GET /api/catalogs` | ADMIN | получить контрагентов и номенклатуру |
 | `POST /api/catalogs/counterparties` | ADMIN | добавить контрагента через `name`, `partyType` и `kind` |
+| `PUT /api/catalogs/counterparties/{id}` | ADMIN | обновить наименование, тип лица и вид контрагента |
+| `DELETE /api/catalogs/counterparties/{id}` | ADMIN | удалить контрагента, свободного от ссылок заказов и цен |
 | `POST /api/catalogs/items` | ADMIN | добавить позицию через `name`, `category` и `unit` |
 | `GET /api/catalogs/purchase-prices` | ADMIN | получить справочник закупочных цен |
 | `PUT /api/catalogs/purchase-prices` | ADMIN | сохранить цену по `supplierId`, `itemId`, `validFrom` и `unitPrice` |

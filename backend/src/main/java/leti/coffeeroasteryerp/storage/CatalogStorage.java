@@ -1,8 +1,13 @@
 package leti.coffeeroasteryerp.storage;
 
+import leti.coffeeroasteryerp.exception.ConflictException;
+import leti.coffeeroasteryerp.exception.NotFoundException;
 import leti.coffeeroasteryerp.model.Catalog;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -44,6 +49,39 @@ public class CatalogStorage {
                                    final Catalog.CounterpartyKind kind) {
         jdbc.update("INSERT INTO counterparties (name, party_type, kind) VALUES (?, ?, ?)",
                 name, partyType.name(), kind.name());
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void updateCounterparty(final long id, final String name, final Catalog.PartyType partyType,
+                                   final Catalog.CounterpartyKind kind) {
+        String oldKind = jdbc.queryForList("SELECT kind FROM counterparties WHERE id = ? FOR UPDATE", String.class, id)
+                .stream().findFirst().orElseThrow(() -> new NotFoundException("Контрагент не найден"));
+        if (!kind.name().equals(oldKind) && counterpartyIsUsed(id)) {
+            throw new ConflictException("Вид контрагента уже используется в заказах или ценах");
+        }
+        jdbc.update("UPDATE counterparties SET name = ?, party_type = ?, kind = ? WHERE id = ?",
+                name, partyType.name(), kind.name(), id);
+    }
+
+    public void deleteCounterparty(final long id) {
+        try {
+            if (jdbc.update("DELETE FROM counterparties WHERE id = ?", id) == 0) {
+                throw new NotFoundException("Контрагент не найден");
+            }
+        } catch (DataIntegrityViolationException exception) {
+            throw new ConflictException("Контрагент используется в заказах или ценах");
+        }
+    }
+
+    private boolean counterpartyIsUsed(final long id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM purchase_orders WHERE supplier_id = ?
+                    UNION ALL SELECT 1 FROM sales_orders WHERE buyer_id = ?
+                    UNION ALL SELECT 1 FROM purchase_prices WHERE supplier_id = ?
+                    UNION ALL SELECT 1 FROM sales_prices WHERE buyer_id = ?
+                )
+                """, Boolean.class, id, id, id, id));
     }
 
     public void createItem(final String name, final Catalog.ItemCategory category, final String unit) {

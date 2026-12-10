@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Alert, App, Button, Card, Flex, Form, Input, Select, Table } from 'antd'
+import { Alert, App, Button, Card, Flex, Form, Input, Popconfirm, Select, Space, Table } from 'antd'
 import {
     COUNTERPARTY_KIND_LABELS, ITEM_CATEGORY_LABELS, PARTY_TYPE_LABELS,
-    createCatalogItem, createCounterparty, getCatalog,
+    createCatalogItem, createCounterparty, deleteCounterparty, getCatalog, updateCounterparty,
     type Catalog, type CatalogItem, type Counterparty, type NewCatalogItem, type NewCounterparty,
 } from '../api/catalogs'
 import { getErrorMessage } from '../api/errors'
@@ -20,6 +20,7 @@ export default function CatalogsPage() {
     const [error, setError] = useState<string | null>(null)
     const [revision, setRevision] = useState(0)
     const [saving, setSaving] = useState<'counterparty' | 'item' | null>(null)
+    const [editingCounterparty, setEditingCounterparty] = useState<number | null>(null)
 
     useEffect(() => {
         const controller = new AbortController()
@@ -31,19 +32,25 @@ export default function CatalogsPage() {
         return () => controller.abort()
     }, [revision])
 
-    const submit = async (type: NonNullable<typeof saving>, save: () => Promise<void>, reset: () => void) => {
+    const submit = async (type: NonNullable<typeof saving>, save: () => Promise<void>, reset: () => void,
+                          success = 'Запись сохранена') => {
         setSaving(type)
         try {
             await save()
             reset()
             setError(null)
             setRevision((value) => value + 1)
-            message.success('Запись добавлена')
+            message.success(success)
         } catch (cause) {
-            message.error(getErrorMessage(cause, 'Не удалось добавить запись'))
+            message.error(getErrorMessage(cause, 'Не удалось выполнить действие'))
         } finally {
             setSaving(null)
         }
+    }
+
+    const resetCounterparty = () => {
+        counterpartyForm.resetFields()
+        setEditingCounterparty(null)
     }
 
     return (
@@ -55,7 +62,8 @@ export default function CatalogsPage() {
                     form={counterpartyForm}
                     layout="vertical"
                     disabled={saving !== null}
-                    onFinish={(value) => submit('counterparty', () => createCounterparty(value), counterpartyForm.resetFields)}
+                    onFinish={(value) => submit('counterparty', () => editingCounterparty === null
+                        ? createCounterparty(value) : updateCounterparty(editingCounterparty, value), resetCounterparty)}
                 >
                     <Flex gap="middle" align="end" wrap="wrap">
                         <Form.Item name="name" label="Наименование" rules={[{ required: true, whitespace: true, max: 150 }]}>
@@ -68,7 +76,12 @@ export default function CatalogsPage() {
                             <Select style={{ width: 150 }} options={optionsFrom(COUNTERPARTY_KIND_LABELS)} />
                         </Form.Item>
                         <Form.Item>
-                            <Button type="primary" htmlType="submit" loading={saving === 'counterparty'}>Добавить контрагента</Button>
+                            <Space wrap>
+                                <Button type="primary" htmlType="submit" loading={saving === 'counterparty'}>
+                                    {editingCounterparty === null ? 'Добавить контрагента' : 'Сохранить контрагента'}
+                                </Button>
+                                {editingCounterparty !== null && <Button onClick={resetCounterparty}>Отмена</Button>}
+                            </Space>
                         </Form.Item>
                     </Flex>
                 </Form>
@@ -81,6 +94,22 @@ export default function CatalogsPage() {
                         { title: 'Наименование', dataIndex: 'name' },
                         { title: 'Тип лица', render: (_, row) => PARTY_TYPE_LABELS[row.partyType] },
                         { title: 'Вид', render: (_, row) => COUNTERPARTY_KIND_LABELS[row.kind] },
+                        { title: 'Действия', render: (_, row) => (
+                            <Space wrap>
+                                <Button size="small" disabled={saving !== null} onClick={() => {
+                                    const { name, partyType, kind } = row
+                                    counterpartyForm.setFieldsValue({ name, partyType, kind })
+                                    setEditingCounterparty(row.id)
+                                }}>Изменить</Button>
+                                <Popconfirm title={`Удалить контрагента «${row.name}»?`} okText="Удалить" cancelText="Отмена"
+                                    okButtonProps={{ danger: true }} disabled={saving !== null}
+                                    onConfirm={() => submit('counterparty', () => deleteCounterparty(row.id), () => {
+                                        if (editingCounterparty === row.id) resetCounterparty()
+                                    }, 'Контрагент удалён')}>
+                                    <Button size="small" danger disabled={saving !== null}>Удалить</Button>
+                                </Popconfirm>
+                            </Space>
+                        ) },
                     ]}
                 />
             </Card>

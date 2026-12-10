@@ -37,7 +37,7 @@ public class PurchaseOrderStorage {
 
     private static final String INSERT_ORDER = """
         INSERT INTO purchase_orders (supplier_id, planned_delivery_date, created_by)
-        SELECT id, ?, ? FROM counterparties WHERE id = ? AND %s
+        SELECT id, ?, ? FROM counterparties WHERE id = ? AND %s FOR SHARE
         RETURNING id
         """.formatted(CatalogStorage.SUPPLIER_CONDITION);
 
@@ -49,8 +49,8 @@ public class PurchaseOrderStorage {
     private static final String UPDATE_ORDER = """
         UPDATE purchase_orders o
         SET supplier_id = c.id, planned_delivery_date = ?
-        FROM counterparties c
-        WHERE o.id = ? AND c.id = ? AND %s
+        FROM (SELECT id FROM counterparties WHERE id = ? AND %s FOR SHARE) c
+        WHERE o.id = ?
         """.formatted(CatalogStorage.SUPPLIER_CONDITION);
 
     private static final RowMapper<PurchaseOrderDto> ORDER_MAPPER = (row, index) -> new PurchaseOrderDto(
@@ -138,7 +138,7 @@ public class PurchaseOrderStorage {
     }
 
     public boolean updateHeader(final long orderId, final long supplierId, final LocalDate plannedDeliveryDate) {
-        return jdbc.update(UPDATE_ORDER, plannedDeliveryDate, orderId, supplierId) == 1;
+        return jdbc.update(UPDATE_ORDER, plannedDeliveryDate, supplierId, orderId) == 1;
     }
 
     public void deleteLines(final long orderId) {
