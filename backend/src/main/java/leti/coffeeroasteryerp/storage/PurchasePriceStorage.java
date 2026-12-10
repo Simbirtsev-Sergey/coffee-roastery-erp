@@ -14,7 +14,7 @@ public class PurchasePriceStorage {
         INSERT INTO purchase_prices (supplier_id, item_id, valid_from, unit_price)
         SELECT c.id, i.id, ?, ?
         FROM counterparties c CROSS JOIN catalog_items i
-        WHERE c.id = ? AND i.id = ? AND %s AND %s FOR SHARE OF c
+        WHERE c.id = ? AND i.id = ? AND %s AND %s FOR SHARE OF c, i
         ON CONFLICT (supplier_id, item_id, valid_from) DO UPDATE SET unit_price = EXCLUDED.unit_price
         """.formatted(CatalogStorage.SUPPLIER_CONDITION, CatalogStorage.PURCHASABLE_ITEM_CONDITION);
 

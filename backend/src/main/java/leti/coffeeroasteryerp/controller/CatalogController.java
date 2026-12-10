@@ -68,6 +68,18 @@ public class CatalogController {
         catalogStorage.createItem(request.name().strip(), request.category(), request.unit().strip());
     }
 
+    @PutMapping("/items/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateItem(@PathVariable("id") final long id, @Valid @RequestBody final NewItem request) {
+        catalogStorage.updateItem(id, request.name().strip(), request.category(), request.unit().strip());
+    }
+
+    @DeleteMapping("/items/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteItem(@PathVariable("id") final long id) {
+        catalogStorage.deleteItem(id);
+    }
+
     @GetMapping("/purchase-prices")
     public List<PurchasePriceDto> getPurchasePrices() {
         return priceStorage.findAll();
