@@ -71,6 +71,21 @@ CREATE TABLE IF NOT EXISTS roast_degrees (
 
 CREATE UNIQUE INDEX IF NOT EXISTS roast_degrees_name_idx ON roast_degrees (lower(name));
 
+CREATE TABLE IF NOT EXISTS packaging_specifications (
+    id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    finished_item_id   BIGINT         NOT NULL UNIQUE REFERENCES catalog_items(id),
+    roasted_coffee_id  BIGINT         NOT NULL REFERENCES catalog_items(id),
+    net_weight_kg      NUMERIC(18, 6) NOT NULL CHECK (net_weight_kg > 0),
+    CHECK (finished_item_id <> roasted_coffee_id)
+);
+
+CREATE TABLE IF NOT EXISTS packaging_spec_materials (
+    specification_id  BIGINT         NOT NULL REFERENCES packaging_specifications(id) ON DELETE CASCADE,
+    item_id           BIGINT         NOT NULL REFERENCES catalog_items(id),
+    quantity          NUMERIC(18, 6) NOT NULL CHECK (quantity > 0),
+    PRIMARY KEY (specification_id, item_id)
+);
+
 CREATE TABLE IF NOT EXISTS purchase_orders (
     id                     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     supplier_id            BIGINT      NOT NULL REFERENCES counterparties(id),

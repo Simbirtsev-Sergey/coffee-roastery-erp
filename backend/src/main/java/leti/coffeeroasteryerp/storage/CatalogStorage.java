@@ -95,7 +95,7 @@ public class CatalogStorage {
                 row.getString("unit")
         ), id).stream().findFirst().orElseThrow(() -> new NotFoundException("Позиция номенклатуры не найдена"));
         if ((item.category() != category || !item.unit().equals(unit)) && itemIsUsed(id)) {
-            throw new ConflictException("Категория или единица измерения уже используются в ценах, партиях или заказах");
+            throw new ConflictException("Категория или единица измерения уже используются в ценах, партиях, заказах или спецификациях");
         }
         jdbc.update("UPDATE catalog_items SET name = ?, category = ?, unit = ? WHERE id = ?", name, category.name(), unit, id);
     }
@@ -106,7 +106,7 @@ public class CatalogStorage {
                 throw new NotFoundException("Позиция номенклатуры не найдена");
             }
         } catch (DataIntegrityViolationException exception) {
-            throw new ConflictException("Позиция номенклатуры используется в ценах, партиях или заказах");
+            throw new ConflictException("Позиция номенклатуры используется в ценах, партиях, заказах или спецификациях");
         }
     }
 
@@ -118,8 +118,10 @@ public class CatalogStorage {
                     UNION ALL SELECT 1 FROM purchase_prices WHERE item_id = ?
                     UNION ALL SELECT 1 FROM sales_prices WHERE item_id = ?
                     UNION ALL SELECT 1 FROM stock_lots WHERE item_id = ?
+                    UNION ALL SELECT 1 FROM packaging_specifications WHERE finished_item_id = ? OR roasted_coffee_id = ?
+                    UNION ALL SELECT 1 FROM packaging_spec_materials WHERE item_id = ?
                 )
-                """, Boolean.class, id, id, id, id, id));
+                """, Boolean.class, id, id, id, id, id, id, id, id));
     }
 
     private List<Catalog.Counterparty> findCounterparties(final String query) {

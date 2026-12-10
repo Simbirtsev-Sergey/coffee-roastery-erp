@@ -45,6 +45,10 @@
 | `POST /api/catalogs/roast-degrees` | ADMIN | добавить степень по `name` и `lossPercent` |
 | `PUT /api/catalogs/roast-degrees/{id}` | ADMIN | изменить название и норматив ужарки |
 | `DELETE /api/catalogs/roast-degrees/{id}` | ADMIN | удалить степень обжарки |
+| `GET /api/catalogs/packaging-specifications` | ADMIN | получить спецификации фасовки и нормы упаковочных материалов |
+| `POST /api/catalogs/packaging-specifications` | ADMIN | создать спецификацию для одной позиции готовой продукции |
+| `PUT /api/catalogs/packaging-specifications/{id}` | ADMIN | изменить кофе, массу нетто и нормы упаковки |
+| `DELETE /api/catalogs/packaging-specifications/{id}` | ADMIN | удалить спецификацию фасовки |
 | `GET /api/sales/order-options` | SALES_MANAGER | получить покупателей и готовую продукцию |
 | `GET /api/sales/orders?page=1` | SALES_MANAGER | получить список заказов по 20 записей на страницу |
 | `GET /api/sales/orders/{id}` | SALES_MANAGER | получить заказ, цены, стоимость и партии его резерва |
@@ -67,6 +71,8 @@
 | `POST /api/warehouse/finished-goods-receipts` | STOREKEEPER | принять всю партию готовой продукции из производства по `lotId` |
 
 При блокировке, снятии роли или удалении последнего активного администратора с постоянным паролем сервер возвращает `409 Conflict`. Удалить учётную запись первого администратора, заданную `ADMIN_LOGIN`, может её владелец, если в системе останется другой администратор с доступом.
+
+Для спецификации фасовки передаются `finishedItemId`, `roastedCoffeeId`, `netWeightKg` и `materials` со строками `itemId`, `quantity`. Масса указывается в килограммах. Количество материала — расход на одну упаковку в его единице измерения. Масса, количества и `lossPercent` для степени обжарки передаются десятичными строками.
 
 Дата поставки передаётся строкой `YYYY-MM-DD`, количество — десятичной строкой. Создание заказа возвращает `201 Created` с идентификатором, статусом `CREATED` и плановой датой поставки.
 
