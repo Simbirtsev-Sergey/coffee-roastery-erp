@@ -7,11 +7,13 @@ import jakarta.validation.constraints.Size;
 import leti.coffeeroasteryerp.dto.procurement.PurchasePriceDto;
 import leti.coffeeroasteryerp.dto.procurement.PurchasePriceRequest;
 import leti.coffeeroasteryerp.dto.sales.SalesPrice;
+import leti.coffeeroasteryerp.exception.NotFoundException;
 import leti.coffeeroasteryerp.model.Catalog;
 import leti.coffeeroasteryerp.storage.CatalogStorage;
 import leti.coffeeroasteryerp.storage.PurchasePriceStorage;
 import leti.coffeeroasteryerp.storage.SalesPriceStorage;
 import org.apache.coyote.BadRequestException;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,9 +22,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -90,6 +94,15 @@ public class CatalogController {
     public void savePurchasePrice(@Valid @RequestBody final PurchasePriceRequest request) throws BadRequestException {
         if (!priceStorage.save(request)) {
             throw new BadRequestException("Выберите поставщика и позицию зелёного кофе либо упаковки");
+        }
+    }
+
+    @DeleteMapping("/purchase-prices")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deletePurchasePrice(@RequestParam final long supplierId, @RequestParam final long itemId,
+                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate validFrom) {
+        if (!priceStorage.delete(supplierId, itemId, validFrom)) {
+            throw new NotFoundException("Закупочная цена не найдена");
         }
     }
 

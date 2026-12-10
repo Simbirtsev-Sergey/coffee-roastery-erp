@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Alert, App, Button, Card, Flex, Form, Input, InputNumber, Select, Table } from 'antd'
-import { getPurchasePrices, savePurchasePrice, type Catalog, type PurchasePrice, type PurchasePriceRequest } from '../api/catalogs'
+import { Alert, App, Button, Card, Flex, Form, Input, InputNumber, Popconfirm, Select, Space, Table } from 'antd'
+import { deletePurchasePrice, getPurchasePrices, savePurchasePrice, type Catalog, type PurchasePrice, type PurchasePriceRequest } from '../api/catalogs'
 import { getErrorMessage } from '../api/errors'
 
 export default function PurchasePricesCard({ catalog }: { catalog: Catalog | null }) {
@@ -10,6 +10,7 @@ export default function PurchasePricesCard({ catalog }: { catalog: Catalog | nul
     const [error, setError] = useState<string | null>(null)
     const [saving, setSaving] = useState(false)
     const [revision, setRevision] = useState(0)
+    const [editing, setEditing] = useState<PurchasePrice | null>(null)
 
     useEffect(() => {
         const controller = new AbortController()
@@ -21,16 +22,21 @@ export default function PurchasePricesCard({ catalog }: { catalog: Catalog | nul
         return () => controller.abort()
     }, [revision])
 
-    const onFinish = async (request: PurchasePriceRequest) => {
+    const reset = () => {
+        setEditing(null)
+        form.resetFields()
+    }
+
+    const save = async (action: () => Promise<void>, success: string, clear: boolean) => {
         setSaving(true)
         try {
-            await savePurchasePrice(request)
-            form.resetFields()
+            await action()
+            if (clear) reset()
             setError(null)
             setRevision((value) => value + 1)
-            message.success('Закупочная цена сохранена')
+            message.success(success)
         } catch (cause) {
-            message.error(getErrorMessage(cause, 'Не удалось сохранить закупочную цену'))
+            message.error(getErrorMessage(cause, 'Не удалось изменить закупочную цену'))
         } finally {
             setSaving(false)
         }
@@ -48,21 +54,25 @@ export default function PurchasePricesCard({ catalog }: { catalog: Catalog | nul
             {catalog && missingOptions && (
                 <Alert type="info" showIcon title="Добавьте поставщика и закупаемую позицию" style={{ marginBottom: 16 }} />
             )}
-            <Form name="purchasePrice" form={form} layout="vertical" onFinish={onFinish} disabled={missingOptions || saving}>
+            <Form name="purchasePrice" form={form} layout="vertical" disabled={missingOptions || saving}
+                onFinish={(value) => save(() => savePurchasePrice(value), 'Закупочная цена сохранена', true)}>
                 <Flex gap="middle" align="end" wrap="wrap">
                     <Form.Item name="supplierId" label="Поставщик" rules={[{ required: true }]}>
-                        <Select options={suppliers} showSearch optionFilterProp="label" style={{ width: 180 }} />
+                        <Select options={suppliers} showSearch optionFilterProp="label" style={{ width: 180 }} disabled={editing !== null || saving || missingOptions} />
                     </Form.Item>
                     <Form.Item name="itemId" label="Номенклатура" rules={[{ required: true }]}>
-                        <Select options={items} showSearch optionFilterProp="label" style={{ width: 220 }} />
+                        <Select options={items} showSearch optionFilterProp="label" style={{ width: 220 }} disabled={editing !== null || saving || missingOptions} />
                     </Form.Item>
                     <Form.Item name="validFrom" label="Действует с" rules={[{ required: true }]}>
-                        <Input type="date" />
+                        <Input type="date" disabled={editing !== null || saving || missingOptions} />
                     </Form.Item>
                     <Form.Item name="unitPrice" label="Цена за единицу" rules={[{ required: true }]}>
                         <InputNumber<string> stringMode min="0" style={{ width: 150 }} />
                     </Form.Item>
-                    <Form.Item><Button type="primary" htmlType="submit" loading={saving}>Сохранить цену</Button></Form.Item>
+                    <Form.Item><Space wrap>
+                        <Button type="primary" htmlType="submit" loading={saving}>Сохранить цену</Button>
+                        {editing && <Button onClick={reset}>Отмена</Button>}
+                    </Space></Form.Item>
                 </Flex>
             </Form>
             <Table<PurchasePrice>
@@ -70,12 +80,27 @@ export default function PurchasePricesCard({ catalog }: { catalog: Catalog | nul
                 size="small"
                 dataSource={prices ?? []}
                 loading={prices === null && error === null}
-                scroll={{ x: 550 }}
+                scroll={{ x: 710 }}
                 columns={[
                     { title: 'Поставщик', dataIndex: 'supplierName' },
                     { title: 'Номенклатура', dataIndex: 'itemName' },
                     { title: 'Действует с', render: (_, price) => price.validFrom.split('-').reverse().join('.') },
                     { title: 'Цена за единицу', render: (_, price) => price.unitPrice.replace('.', ',') },
+                    { title: 'Действия', render: (_, price) => (
+                        <Space wrap>
+                            <Button size="small" disabled={saving} onClick={() => {
+                                const { supplierId, itemId, validFrom, unitPrice } = price
+                                form.setFieldsValue({ supplierId, itemId, validFrom, unitPrice })
+                                setEditing(price)
+                            }}>Изменить цену</Button>
+                            <Popconfirm title="Удалить запись о закупочной цене?" okText="Удалить" cancelText="Отмена"
+                                okButtonProps={{ danger: true }} disabled={saving}
+                                onConfirm={() => save(() => deletePurchasePrice(price), 'Закупочная цена удалена',
+                                    editing?.supplierId === price.supplierId && editing.itemId === price.itemId && editing.validFrom === price.validFrom)}>
+                                <Button size="small" danger disabled={saving}>Удалить</Button>
+                            </Popconfirm>
+                        </Space>
+                    ) },
                 ]}
             />
         </Card>

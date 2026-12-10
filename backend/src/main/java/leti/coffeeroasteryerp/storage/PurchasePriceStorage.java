@@ -43,4 +43,9 @@ public class PurchasePriceStorage {
     public boolean save(final PurchasePriceRequest request) {
         return jdbc.update(UPSERT_PRICE, request.validFrom(), request.unitPrice(), request.supplierId(), request.itemId()) == 1;
     }
+
+    public boolean delete(final long supplierId, final long itemId, final LocalDate validFrom) {
+        return jdbc.update("DELETE FROM purchase_prices WHERE supplier_id = ? AND item_id = ? AND valid_from = ?",
+                supplierId, itemId, validFrom) == 1;
+    }
 }

@@ -37,6 +37,7 @@
 | `DELETE /api/catalogs/items/{id}` | ADMIN | удалить позицию, свободную от ссылок |
 | `GET /api/catalogs/purchase-prices` | ADMIN | получить справочник закупочных цен |
 | `PUT /api/catalogs/purchase-prices` | ADMIN | сохранить цену по `supplierId`, `itemId`, `validFrom` и `unitPrice` |
+| `DELETE /api/catalogs/purchase-prices?supplierId=1&itemId=2&validFrom=2026-01-01` | ADMIN | удалить запись о закупочной цене с указанной датой начала действия |
 | `GET /api/catalogs/sales-prices` | ADMIN | получить базовые и индивидуальные продажные цены |
 | `PUT /api/catalogs/sales-prices` | ADMIN | сохранить цену по `buyerId`, `itemId`, `validFrom` и `unitPrice` |
 | `GET /api/sales/order-options` | SALES_MANAGER | получить покупателей и готовую продукцию |
