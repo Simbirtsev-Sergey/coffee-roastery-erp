@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Avatar, Button, Dropdown, Flex, Layout, Menu, Tag, theme } from 'antd'
 import type { MenuProps } from 'antd'
-import { AppstoreOutlined, DownloadOutlined, HomeOutlined, InboxOutlined, KeyOutlined, LogoutOutlined, ShoppingCartOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
+import { AppstoreOutlined, DownloadOutlined, HomeOutlined, InboxOutlined, KeyOutlined, LogoutOutlined, ShoppingCartOutlined, ShopOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/authContext'
 import { ROLE_LABELS, type Role } from '../auth/roles'
@@ -21,6 +21,7 @@ const NAV_ITEMS: NavItem[] = [
     { path: '/users', label: 'Пользователи', icon: <TeamOutlined />, roles: ['ADMIN'] },
     { path: '/catalogs', label: 'Справочники', icon: <AppstoreOutlined />, roles: ['ADMIN'] },
     { path: '/purchase-orders', label: 'Закупки', icon: <ShoppingCartOutlined />, roles: ['PROCUREMENT_MANAGER'] },
+    { path: '/sales/orders', label: 'Продажи', icon: <ShopOutlined />, roles: ['SALES_MANAGER'] },
     { path: '/warehouse/stock', label: 'Остатки', icon: <InboxOutlined />, roles: ['STOREKEEPER'] },
     { path: '/warehouse/purchase-receipts', label: 'Приёмка поставок', icon: <DownloadOutlined />, roles: ['STOREKEEPER'] },
 ]

@@ -173,3 +173,48 @@ SELECT lot_id, location, sum(quantity) AS quantity
 FROM stock_reservations
 WHERE released_at IS NULL
 GROUP BY lot_id, location;
+
+CREATE TABLE IF NOT EXISTS sales_orders (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    buyer_id    BIGINT NOT NULL REFERENCES counterparties(id),
+    status      VARCHAR(30) NOT NULL DEFAULT 'CREATED' CHECK (status IN ('CREATED', 'CONFIRMED', 'CANCELLED', 'SHIPPED')),
+    created_by  BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    shipped_at  TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS sales_order_lines (
+    order_id          BIGINT        NOT NULL REFERENCES sales_orders(id) ON DELETE CASCADE,
+    item_id           BIGINT        NOT NULL REFERENCES catalog_items(id),
+    quantity          NUMERIC(12,0) NOT NULL CHECK (quantity > 0),
+    fixed_unit_price  NUMERIC(18,6) CHECK (fixed_unit_price >= 0),
+    PRIMARY KEY (order_id, item_id)
+);
+
+CREATE TABLE IF NOT EXISTS sales_prices (
+    buyer_id    BIGINT REFERENCES counterparties(id),
+    item_id     BIGINT         NOT NULL REFERENCES catalog_items(id),
+    valid_from  DATE           NOT NULL,
+    unit_price  NUMERIC(18, 6) NOT NULL CHECK (unit_price >= 0),
+    UNIQUE NULLS NOT DISTINCT (buyer_id, item_id, valid_from)
+);
+
+ALTER TABLE stock_reservations ADD COLUMN IF NOT EXISTS sales_order_id BIGINT REFERENCES sales_orders(id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS stock_reservations_sale_lot_idx
+    ON stock_reservations (sales_order_id, lot_id) WHERE sales_order_id IS NOT NULL;
+
+ALTER TABLE stock_movements ADD COLUMN IF NOT EXISTS sales_order_id BIGINT REFERENCES sales_orders(id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS stock_movements_sale_lot_idx
+    ON stock_movements (sales_order_id, lot_id) WHERE sales_order_id IS NOT NULL;
+
+CREATE OR REPLACE VIEW sales_order_line_prices AS
+SELECT l.order_id, l.item_id, l.quantity,
+       CASE WHEN o.status = 'CREATED' THEN (
+           SELECT p.unit_price FROM sales_prices p
+           WHERE p.item_id = l.item_id AND (p.buyer_id = o.buyer_id OR p.buyer_id IS NULL)
+             AND p.valid_from <= (o.created_at AT TIME ZONE 'Europe/Moscow')::date
+           ORDER BY (p.buyer_id IS NOT NULL) DESC, p.valid_from DESC LIMIT 1
+       ) ELSE l.fixed_unit_price END AS unit_price
+FROM sales_order_lines l JOIN sales_orders o ON o.id = l.order_id;

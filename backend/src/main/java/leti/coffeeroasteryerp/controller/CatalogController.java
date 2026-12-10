@@ -6,9 +6,11 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import leti.coffeeroasteryerp.dto.procurement.PurchasePriceDto;
 import leti.coffeeroasteryerp.dto.procurement.PurchasePriceRequest;
+import leti.coffeeroasteryerp.dto.sales.SalesPrice;
 import leti.coffeeroasteryerp.model.Catalog;
 import leti.coffeeroasteryerp.storage.CatalogStorage;
 import leti.coffeeroasteryerp.storage.PurchasePriceStorage;
+import leti.coffeeroasteryerp.storage.SalesPriceStorage;
 import org.apache.coyote.BadRequestException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,10 +28,13 @@ import java.util.List;
 public class CatalogController {
     private final CatalogStorage catalogStorage;
     private final PurchasePriceStorage priceStorage;
+    private final SalesPriceStorage salesPriceStorage;
 
-    public CatalogController(final CatalogStorage catalogStorage, final PurchasePriceStorage priceStorage) {
+    public CatalogController(final CatalogStorage catalogStorage, final PurchasePriceStorage priceStorage,
+                             final SalesPriceStorage salesPriceStorage) {
         this.catalogStorage = catalogStorage;
         this.priceStorage = priceStorage;
+        this.salesPriceStorage = salesPriceStorage;
     }
 
     @GetMapping
@@ -59,6 +64,19 @@ public class CatalogController {
     public void savePurchasePrice(@Valid @RequestBody final PurchasePriceRequest request) throws BadRequestException {
         if (!priceStorage.save(request)) {
             throw new BadRequestException("Выберите поставщика и позицию зелёного кофе либо упаковки");
+        }
+    }
+
+    @GetMapping("/sales-prices")
+    public List<SalesPrice> getSalesPrices() {
+        return salesPriceStorage.findAll();
+    }
+
+    @PutMapping("/sales-prices")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void saveSalesPrice(@Valid @RequestBody final SalesPrice.Request request) throws BadRequestException {
+        if (!salesPriceStorage.save(request)) {
+            throw new BadRequestException("Выберите готовую продукцию и покупателя для индивидуальной цены");
         }
     }
 
