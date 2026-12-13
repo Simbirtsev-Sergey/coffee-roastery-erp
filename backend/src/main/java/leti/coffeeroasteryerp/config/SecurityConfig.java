@@ -64,6 +64,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/catalogs/purchase-prices", "/api/catalogs/sales-prices")
                         .hasRole("PROCUREMENT_MANAGER")
                         .requestMatchers("/api/catalogs/**").denyAll()
+                        .requestMatchers("/api/reports/**").hasRole("DIRECTOR")
                         .requestMatchers("/api/procurement/**").hasRole("PROCUREMENT_MANAGER")
                         .requestMatchers("/api/warehouse/**").hasRole("STOREKEEPER")
                         .requestMatchers("/api/sales/**").hasRole("SALES_MANAGER")

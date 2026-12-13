@@ -17,6 +17,8 @@ public interface ProductionStorage {
 
     List<RoastingTask> findRoastingTasks();
 
+    List<RoastingTask> findCompletedRoastingTasks();
+
     Optional<RoastingState> findRoastingTaskForUpdate(long id);
 
     Optional<BigDecimal> findRoastLossForShare(long roastDegreeId);
