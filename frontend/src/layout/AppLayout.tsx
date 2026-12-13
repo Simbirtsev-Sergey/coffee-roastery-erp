@@ -19,7 +19,9 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
     { path: '/', label: 'Главная', icon: <HomeOutlined /> },
     { path: '/users', label: 'Пользователи', icon: <TeamOutlined />, roles: ['ADMIN'] },
-    { path: '/catalogs', label: 'Справочники', icon: <AppstoreOutlined />, roles: ['ADMIN'] },
+    { path: '/catalogs', label: 'Справочники', icon: <AppstoreOutlined />,
+        roles: ['PRODUCTION_MANAGER', 'DIRECTOR', 'PROCUREMENT_MANAGER'] },
+    { path: '/production', label: 'Производство', icon: <InboxOutlined />, roles: ['PRODUCTION_MANAGER'] },
     { path: '/purchase-orders', label: 'Закупки', icon: <ShoppingCartOutlined />, roles: ['PROCUREMENT_MANAGER'] },
     { path: '/sales/orders', label: 'Продажи', icon: <ShopOutlined />, roles: ['SALES_MANAGER'] },
     { path: '/warehouse/stock', label: 'Остатки', icon: <InboxOutlined />, roles: ['STOREKEEPER'] },

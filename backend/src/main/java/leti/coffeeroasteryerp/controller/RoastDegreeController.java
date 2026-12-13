@@ -2,7 +2,8 @@ package leti.coffeeroasteryerp.controller;
 
 import jakarta.validation.Valid;
 import leti.coffeeroasteryerp.dto.catalog.RoastDegree;
-import leti.coffeeroasteryerp.storage.RoastDegreeStorage;
+import leti.coffeeroasteryerp.service.RoastDegreeService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,32 +20,33 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/catalogs/roast-degrees")
 public class RoastDegreeController {
-    private final RoastDegreeStorage storage;
+    private final RoastDegreeService service;
 
-    public RoastDegreeController(final RoastDegreeStorage storage) {
-        this.storage = storage;
+    @Autowired
+    public RoastDegreeController(final RoastDegreeService service) {
+        this.service = service;
     }
 
     @GetMapping
     public List<RoastDegree> list() {
-        return storage.findAll();
+        return service.findAll();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public void create(@Valid @RequestBody final RoastDegree.Request request) {
-        storage.save(null, request);
+        service.save(null, request);
     }
 
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void update(@PathVariable("id") final long id, @Valid @RequestBody final RoastDegree.Request request) {
-        storage.save(id, request);
+        service.save(id, request);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable("id") final long id) {
-        storage.delete(id);
+        service.delete(id);
     }
 }

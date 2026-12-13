@@ -16,7 +16,7 @@ public class PurchasePriceStorage {
         FROM counterparties c CROSS JOIN catalog_items i
         WHERE c.id = ? AND i.id = ? AND %s AND %s FOR SHARE OF c, i
         ON CONFLICT (supplier_id, item_id, valid_from) DO UPDATE SET unit_price = EXCLUDED.unit_price
-        """.formatted(CatalogStorage.SUPPLIER_CONDITION, CatalogStorage.PURCHASABLE_ITEM_CONDITION);
+        """.formatted(CatalogDbStorage.SUPPLIER_CONDITION, CatalogDbStorage.PURCHASABLE_ITEM_CONDITION);
 
     private static final String SELECT_PRICES = """
         SELECT p.supplier_id, c.name AS supplier_name, p.item_id, i.name AS item_name, p.valid_from, p.unit_price

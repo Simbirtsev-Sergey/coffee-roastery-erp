@@ -2,8 +2,9 @@ package leti.coffeeroasteryerp.controller;
 
 import jakarta.validation.Valid;
 import leti.coffeeroasteryerp.dto.catalog.PackagingSpecification;
-import leti.coffeeroasteryerp.storage.PackagingSpecificationStorage;
+import leti.coffeeroasteryerp.service.PackagingSpecificationService;
 import org.apache.coyote.BadRequestException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,33 +21,34 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/catalogs/packaging-specifications")
 public class PackagingSpecificationController {
-    private final PackagingSpecificationStorage storage;
+    private final PackagingSpecificationService service;
 
-    public PackagingSpecificationController(final PackagingSpecificationStorage storage) {
-        this.storage = storage;
+    @Autowired
+    public PackagingSpecificationController(final PackagingSpecificationService service) {
+        this.service = service;
     }
 
     @GetMapping
     public List<PackagingSpecification> list() {
-        return storage.findAll();
+        return service.findAll();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public void create(@Valid @RequestBody final PackagingSpecification.Request request) throws BadRequestException {
-        storage.save(null, request);
+        service.save(null, request);
     }
 
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void update(@PathVariable("id") final long id, @Valid @RequestBody final PackagingSpecification.Request request)
             throws BadRequestException {
-        storage.save(id, request);
+        service.save(id, request);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable("id") final long id) {
-        storage.delete(id);
+        service.delete(id);
     }
 }
