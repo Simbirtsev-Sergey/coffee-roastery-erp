@@ -39,19 +39,19 @@ public class PurchaseOrderStorage {
         INSERT INTO purchase_orders (supplier_id, planned_delivery_date, created_by)
         SELECT id, ?, ? FROM counterparties WHERE id = ? AND %s FOR SHARE
         RETURNING id
-        """.formatted(CatalogStorage.SUPPLIER_CONDITION);
+        """.formatted(CatalogDbStorage.SUPPLIER_CONDITION);
 
     private static final String INSERT_LINE = """
         INSERT INTO purchase_order_lines (order_id, item_id, quantity)
         SELECT ?, id, ? FROM catalog_items WHERE id = ? AND %s FOR SHARE
-        """.formatted(CatalogStorage.PURCHASABLE_ITEM_CONDITION);
+        """.formatted(CatalogDbStorage.PURCHASABLE_ITEM_CONDITION);
 
     private static final String UPDATE_ORDER = """
         UPDATE purchase_orders o
         SET supplier_id = c.id, planned_delivery_date = ?
         FROM (SELECT id FROM counterparties WHERE id = ? AND %s FOR SHARE) c
         WHERE o.id = ?
-        """.formatted(CatalogStorage.SUPPLIER_CONDITION);
+        """.formatted(CatalogDbStorage.SUPPLIER_CONDITION);
 
     private static final RowMapper<PurchaseOrderDto> ORDER_MAPPER = (row, index) -> new PurchaseOrderDto(
             row.getLong("id"), row.getLong("supplier_id"), row.getString("supplier_name"),

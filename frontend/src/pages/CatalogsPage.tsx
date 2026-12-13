@@ -6,6 +6,7 @@ import {
     type Catalog, type CatalogItem, type Counterparty, type NewCatalogItem, type NewCounterparty,
 } from '../api/catalogs'
 import { getErrorMessage } from '../api/errors'
+import { useAuth } from '../auth/authContext'
 import PackagingSpecificationsCard from './PackagingSpecificationsCard'
 import PurchasePricesCard from './PurchasePricesCard'
 import RoastDegreesCard from './RoastDegreesCard'
@@ -15,6 +16,10 @@ const optionsFrom = (labels: Record<string, string>) =>
     Object.entries(labels).map(([value, label]) => ({ value, label }))
 
 export default function CatalogsPage() {
+    const { user } = useAuth()
+    const isDirector = user?.role === 'DIRECTOR'
+    const isProductionManager = user?.role === 'PRODUCTION_MANAGER'
+    const isProcurementManager = user?.role === 'PROCUREMENT_MANAGER'
     const [counterpartyForm] = Form.useForm<NewCounterparty>()
     const [itemForm] = Form.useForm<NewCatalogItem>()
     const { message } = App.useApp()
@@ -64,7 +69,7 @@ export default function CatalogsPage() {
     return (
         <Flex vertical gap="middle">
             {error && <Alert type="error" showIcon title={error} />}
-            <Card title="Контрагенты">
+            {isDirector && <Card title="Контрагенты">
                 <Form<NewCounterparty>
                     name="counterparty"
                     form={counterpartyForm}
@@ -120,8 +125,8 @@ export default function CatalogsPage() {
                         ) },
                     ]}
                 />
-            </Card>
-            <Card title="Номенклатура">
+            </Card>}
+            {(isDirector || isProductionManager) && <Card title="Номенклатура">
                 <Form<NewCatalogItem>
                     name="catalogItem"
                     form={itemForm}
@@ -177,11 +182,11 @@ export default function CatalogsPage() {
                         ) },
                     ]}
                 />
-            </Card>
-            <PurchasePricesCard catalog={catalog} />
-            <SalesPricesCard catalog={catalog} />
-            <RoastDegreesCard />
-            <PackagingSpecificationsCard catalog={catalog} />
+            </Card>}
+            {isProcurementManager && <PurchasePricesCard catalog={catalog} />}
+            {isProcurementManager && <SalesPricesCard catalog={catalog} />}
+            {isProductionManager && <RoastDegreesCard />}
+            {isProductionManager && <PackagingSpecificationsCard catalog={catalog} />}
         </Flex>
     )
 }

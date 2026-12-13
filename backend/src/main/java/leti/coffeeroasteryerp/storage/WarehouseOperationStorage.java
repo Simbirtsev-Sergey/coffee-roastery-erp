@@ -59,10 +59,11 @@ public class WarehouseOperationStorage {
 
     public Optional<Lot> findLotForUpdate(final long lotId) {
         return jdbc.query("""
-                SELECT l.lot_number, l.origin, i.category FROM stock_lots l
+                SELECT l.lot_number, l.origin, l.item_id, i.category, i.unit FROM stock_lots l
                 JOIN catalog_items i ON i.id = l.item_id WHERE l.id = ? FOR UPDATE OF l
                 """, (row, index) -> new Lot(row.getString("lot_number"), row.getString("origin"),
-                Catalog.ItemCategory.valueOf(row.getString("category"))), lotId).stream().findFirst();
+                Catalog.ItemCategory.valueOf(row.getString("category")), row.getLong("item_id"), row.getString("unit")),
+                lotId).stream().findFirst();
     }
 
     public Balance findBalance(final long lotId, final StockLocation location) {
@@ -92,7 +93,7 @@ public class WarehouseOperationStorage {
 
     public enum Kind { PURCHASE_RECEIPT, PRODUCTION_TRANSFER, FINISHED_GOODS_RECEIPT }
 
-    public record Lot(String number, String origin, Catalog.ItemCategory category) {}
+    public record Lot(String number, String origin, Catalog.ItemCategory category, long itemId, String unit) {}
 
     public record Balance(BigDecimal physical, BigDecimal available) {}
 }

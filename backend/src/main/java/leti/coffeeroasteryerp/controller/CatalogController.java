@@ -7,14 +7,18 @@ import jakarta.validation.constraints.Size;
 import leti.coffeeroasteryerp.dto.procurement.PurchasePriceDto;
 import leti.coffeeroasteryerp.dto.procurement.PurchasePriceRequest;
 import leti.coffeeroasteryerp.dto.sales.SalesPrice;
+import leti.coffeeroasteryerp.enums.Role;
 import leti.coffeeroasteryerp.exception.NotFoundException;
 import leti.coffeeroasteryerp.model.Catalog;
-import leti.coffeeroasteryerp.storage.CatalogStorage;
+import leti.coffeeroasteryerp.service.CatalogService;
 import leti.coffeeroasteryerp.storage.PurchasePriceStorage;
 import leti.coffeeroasteryerp.storage.SalesPriceStorage;
 import org.apache.coyote.BadRequestException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,56 +36,57 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/catalogs")
 public class CatalogController {
-    private final CatalogStorage catalogStorage;
+    private final CatalogService catalogService;
     private final PurchasePriceStorage priceStorage;
     private final SalesPriceStorage salesPriceStorage;
 
-    public CatalogController(final CatalogStorage catalogStorage, final PurchasePriceStorage priceStorage,
+    @Autowired
+    public CatalogController(final CatalogService catalogService, final PurchasePriceStorage priceStorage,
                              final SalesPriceStorage salesPriceStorage) {
-        this.catalogStorage = catalogStorage;
+        this.catalogService = catalogService;
         this.priceStorage = priceStorage;
         this.salesPriceStorage = salesPriceStorage;
     }
 
     @GetMapping
-    public Catalog getCatalog() {
-        return catalogStorage.findAll();
+    public Catalog getCatalog(@AuthenticationPrincipal final Jwt jwt) {
+        return catalogService.getCatalog(Role.valueOf(jwt.getClaimAsString("role")));
     }
 
     @PostMapping("/counterparties")
     @ResponseStatus(HttpStatus.CREATED)
     public void createCounterparty(@Valid @RequestBody final NewCounterparty request) {
-        catalogStorage.createCounterparty(request.name().strip(), request.partyType(), request.kind());
+        catalogService.createCounterparty(request.name(), request.partyType(), request.kind());
     }
 
     @PutMapping("/counterparties/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateCounterparty(@PathVariable("id") final long id, @Valid @RequestBody final NewCounterparty request) {
-        catalogStorage.updateCounterparty(id, request.name().strip(), request.partyType(), request.kind());
+        catalogService.updateCounterparty(id, request.name(), request.partyType(), request.kind());
     }
 
     @DeleteMapping("/counterparties/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteCounterparty(@PathVariable("id") final long id) {
-        catalogStorage.deleteCounterparty(id);
+        catalogService.deleteCounterparty(id);
     }
 
     @PostMapping("/items")
     @ResponseStatus(HttpStatus.CREATED)
     public void createItem(@Valid @RequestBody final NewItem request) {
-        catalogStorage.createItem(request.name().strip(), request.category(), request.unit().strip());
+        catalogService.createItem(request.name(), request.category(), request.unit());
     }
 
     @PutMapping("/items/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateItem(@PathVariable("id") final long id, @Valid @RequestBody final NewItem request) {
-        catalogStorage.updateItem(id, request.name().strip(), request.category(), request.unit().strip());
+        catalogService.updateItem(id, request.name(), request.category(), request.unit());
     }
 
     @DeleteMapping("/items/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteItem(@PathVariable("id") final long id) {
-        catalogStorage.deleteItem(id);
+        catalogService.deleteItem(id);
     }
 
     @GetMapping("/purchase-prices")

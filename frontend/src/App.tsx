@@ -9,6 +9,7 @@ import CatalogsPage from './pages/CatalogsPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
+import ProductionPage from './pages/ProductionPage'
 import PurchaseOrdersPage from './pages/PurchaseOrdersPage'
 import SalesOrdersPage from './pages/SalesOrdersPage'
 import UsersPage from './pages/UsersPage'
@@ -41,7 +42,12 @@ export default function App() {
                                     {/* Только для администратора */}
                                     <Route element={<RequireRole roles={['ADMIN']} />}>
                                         <Route path="/users" element={<UsersPage />} />
+                                    </Route>
+                                    <Route element={<RequireRole roles={['PRODUCTION_MANAGER', 'DIRECTOR', 'PROCUREMENT_MANAGER']} />}>
                                         <Route path="/catalogs" element={<CatalogsPage />} />
+                                    </Route>
+                                    <Route element={<RequireRole roles={['PRODUCTION_MANAGER']} />}>
+                                        <Route path="/production" element={<ProductionPage />} />
                                     </Route>
                                     <Route element={<RequireRole roles={['PROCUREMENT_MANAGER']} />}>
                                         <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />

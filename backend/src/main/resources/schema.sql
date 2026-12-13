@@ -171,8 +171,11 @@ FROM stock_movements
 GROUP BY lot_id, location
 HAVING sum(quantity) <> 0;
 
-ALTER TABLE stock_lots ADD COLUMN IF NOT EXISTS origin VARCHAR(30)
-    CHECK (origin IN ('PURCHASE_RECEIPT', 'PACKAGING'));
+ALTER TABLE stock_lots ADD COLUMN IF NOT EXISTS origin VARCHAR(30);
+
+ALTER TABLE stock_lots
+    DROP CONSTRAINT IF EXISTS stock_lots_origin_check,
+    ADD CONSTRAINT stock_lots_origin_check CHECK (origin IN ('PURCHASE_RECEIPT', 'ROASTING', 'PACKAGING'));
 
 CREATE TABLE IF NOT EXISTS warehouse_operations (
     id               UUID        PRIMARY KEY,
@@ -259,3 +262,36 @@ SELECT l.order_id, l.item_id, l.quantity,
            ORDER BY (p.buyer_id IS NOT NULL) DESC, p.valid_from DESC LIMIT 1
        ) ELSE l.fixed_unit_price END AS unit_price
 FROM sales_order_lines l JOIN sales_orders o ON o.id = l.order_id;
+
+CREATE TABLE IF NOT EXISTS roasting_tasks (
+    id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    green_lot_id       BIGINT        NOT NULL REFERENCES stock_lots(id),
+    roast_degree_id    BIGINT        NOT NULL REFERENCES roast_degrees(id),
+    loss_percent       NUMERIC(8,6)  NOT NULL CHECK (loss_percent >= 0 AND loss_percent < 100),
+    planned_green_kg   NUMERIC(18,6) NOT NULL CHECK (planned_green_kg > 0),
+    actual_green_kg    NUMERIC(18,6) CHECK (actual_green_kg > 0),
+    actual_roasted_kg  NUMERIC(18,6) CHECK (actual_roasted_kg > 0),
+    status             VARCHAR(30)   NOT NULL DEFAULT 'CREATED' CHECK (status IN ('CREATED', 'COMPLETED')),
+    output_lot_id      BIGINT        REFERENCES stock_lots(id),
+    CHECK (actual_roasted_kg IS NULL OR (actual_green_kg IS NOT NULL AND actual_roasted_kg <= actual_green_kg))
+);
+
+CREATE TABLE IF NOT EXISTS packaging_tasks (
+    id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    finished_item_id   BIGINT        NOT NULL REFERENCES catalog_items(id),
+    planned_packs      NUMERIC(12,0) NOT NULL CHECK (planned_packs > 0),
+    actual_packs       NUMERIC(12,0) CHECK (actual_packs > 0),
+    status             VARCHAR(30)   NOT NULL DEFAULT 'CREATED' CHECK (status IN ('CREATED', 'COMPLETED')),
+    output_lot_id      BIGINT        REFERENCES stock_lots(id)
+);
+
+CREATE TABLE IF NOT EXISTS packaging_task_requirements (
+    task_id        BIGINT         NOT NULL REFERENCES packaging_tasks(id) ON DELETE CASCADE,
+    item_id        BIGINT         NOT NULL REFERENCES catalog_items(id),
+    quantity       NUMERIC(18,6)  NOT NULL CHECK (quantity > 0),
+    PRIMARY KEY (task_id, item_id)
+);
+
+ALTER TABLE stock_movements
+    ADD COLUMN IF NOT EXISTS roasting_task_id BIGINT REFERENCES roasting_tasks(id),
+    ADD COLUMN IF NOT EXISTS packaging_task_id BIGINT REFERENCES packaging_tasks(id);

@@ -230,7 +230,7 @@ export default function PurchaseOrdersPage() {
                     {loadError && <Alert type="error" showIcon title={loadError} />}
                     {hasMissingOptions && (
                         <Alert type="warning" showIcon title="Для заказа нужны поставщик и номенклатура"
-                               description="Администратор может добавить поставщика, зелёный кофе и упаковку в разделе «Справочники»." />
+                               description="Руководитель может добавить поставщика, а зелёный кофе и упаковку — руководитель или начальник производства." />
                     )}
                     {saveError && <Alert type="error" showIcon title={saveError} />}
                     {createdOrder && (
