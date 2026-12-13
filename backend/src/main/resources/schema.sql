@@ -28,25 +28,6 @@ CREATE TABLE IF NOT EXISTS refresh_sessions (
 CREATE INDEX IF NOT EXISTS refresh_sessions_user_id_idx
     ON refresh_sessions (user_id);
 
-DO '
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint
-                   WHERE conrelid = ''users''::regclass AND conname = ''users_allowed_role_check'') THEN
-        ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
-
-        UPDATE users SET role = ''DIRECTOR'' WHERE role = ''MANAGER'';
-        UPDATE users SET role = ''PRODUCTION_MANAGER'' WHERE role = ''TECHNOLOGIST'';
-        DELETE FROM users WHERE role = ''ACCOUNTANT'';
-
-        IF NOT EXISTS (SELECT 1 FROM pg_constraint
-                       WHERE conrelid = ''users''::regclass AND conname = ''users_allowed_role_check'') THEN
-            ALTER TABLE users ADD CONSTRAINT users_allowed_role_check CHECK (role IN (
-                ''ADMIN'', ''SALES_MANAGER'', ''PROCUREMENT_MANAGER'', ''STOREKEEPER'', ''PRODUCTION_MANAGER'', ''DIRECTOR''
-            ));
-        END IF;
-    END IF;
-END';
-
 CREATE TABLE IF NOT EXISTS counterparties (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name        VARCHAR(150) NOT NULL,
@@ -57,9 +38,7 @@ CREATE TABLE IF NOT EXISTS counterparties (
 CREATE TABLE IF NOT EXISTS catalog_items (
     id        BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name      VARCHAR(150) NOT NULL,
-    category  VARCHAR(30)  NOT NULL CHECK (category IN (
-        'GREEN_COFFEE', 'ROASTED_COFFEE', 'PACKAGING', 'FINISHED_GOODS'
-    )),
+    category  VARCHAR(30)  NOT NULL CHECK (category IN ('GREEN_COFFEE', 'ROASTED_COFFEE', 'PACKAGING', 'FINISHED_GOODS')),
     unit      VARCHAR(30)  NOT NULL
 );
 

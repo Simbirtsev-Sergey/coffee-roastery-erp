@@ -13,6 +13,6 @@ public class ChangePasswordRequest {
     String currentPassword;
 
     @NotBlank(message = "Введите новый пароль")
-    @Size(min = 8, max = 72, message = "Пароль должен содержать от 8 до 72 символов")
+    @Size(min = 8, max = 32, message = "Пароль должен содержать от 8 до 32 символов")
     String newPassword;
 }
