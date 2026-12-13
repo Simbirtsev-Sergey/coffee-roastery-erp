@@ -61,7 +61,7 @@ export default function ChangePasswordPage() {
                 <Form.Item name="newPassword" label="Новый пароль" dependencies={['currentPassword']}
                            rules={[
                                { required: true, message: 'Введите новый пароль' },
-                               { min: 8, max: 72, message: 'Пароль должен содержать от 8 до 72 символов' },
+                               { min: 8, max: 32, message: 'Пароль должен содержать от 8 до 32 символов' },
                                ({ getFieldValue }) => ({
                                    validator: (_, value) =>
                                        !value || value !== getFieldValue('currentPassword')

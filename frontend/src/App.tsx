@@ -1,5 +1,5 @@
 import { App as AntApp, ConfigProvider } from 'antd'
-import ruRU from 'antd/locale/ru_RU'
+import ruRu from 'antd/locale/ru_RU'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import AuthProvider from './auth/AuthProvider'
 import RequireAuth from './auth/RequireAuth'
@@ -23,7 +23,7 @@ import WarehouseStockPage from './pages/WarehouseStockPage'
 //   BrowserRouter  — адреса страниц в браузере.
 export default function App() {
     return (
-        <ConfigProvider locale={ruRU} theme={{ token: { colorPrimary: '#8b5a2b' } }}>
+        <ConfigProvider locale={ruRu} theme={{ token: { colorPrimary: '#d19149' } }}>
             <AntApp>
                 <AuthProvider>
                     <BrowserRouter>
