@@ -62,6 +62,15 @@ public class ProductionDbStorage implements ProductionStorage {
 
     @Override
     public List<RoastingTask> findRoastingTasks() {
+        return findRoastingTasks(false);
+    }
+
+    @Override
+    public List<RoastingTask> findCompletedRoastingTasks() {
+        return findRoastingTasks(true);
+    }
+
+    private List<RoastingTask> findRoastingTasks(final boolean completedOnly) {
         return jdbc.query("""
                 SELECT t.*, g.lot_number AS green_number, i.name AS green_name, d.name AS degree_name,
                        o.lot_number AS output_number,
@@ -70,13 +79,14 @@ public class ProductionDbStorage implements ProductionStorage {
                 FROM roasting_tasks t JOIN stock_lots g ON g.id = t.green_lot_id
                 JOIN catalog_items i ON i.id = g.item_id JOIN roast_degrees d ON d.id = t.roast_degree_id
                 LEFT JOIN stock_lots o ON o.id = t.output_lot_id
+                WHERE NOT ? OR t.status = 'COMPLETED'
                 ORDER BY t.id DESC
                 """, (row, index) -> new RoastingTask(row.getLong("id"), row.getLong("green_lot_id"),
                 row.getString("green_number"), row.getString("green_name"), row.getString("degree_name"),
                 decimal(row.getBigDecimal("loss_percent")), decimal(row.getBigDecimal("planned_green_kg")),
                 decimal(row.getBigDecimal("planned_roasted_kg")), decimal(row.getBigDecimal("actual_green_kg")),
                 decimal(row.getBigDecimal("actual_roasted_kg")), decimal(row.getBigDecimal("actual_loss_percent")),
-                row.getString("status"), row.getString("output_number")));
+                row.getString("status"), row.getString("output_number")), completedOnly);
     }
 
     @Override
