@@ -2,6 +2,7 @@ package leti.coffeeroasteryerp.service;
 
 import leti.coffeeroasteryerp.model.RefreshSession;
 import leti.coffeeroasteryerp.storage.refresh.RefreshSessionStorage;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -15,6 +16,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
 
+@Slf4j
 @Service
 public class RefreshSessionService {
 
@@ -55,6 +57,7 @@ public class RefreshSessionService {
         String newToken = generateToken();
 
         if (!storage.rotateToken(session.tokenHash(), sha256(newToken))) {
+            log.debug("Обновление сеанса пользователя №{} отклонено: сеанс уже изменён или отозван", session.userId());
             return Optional.empty();
         }
 
@@ -69,6 +72,7 @@ public class RefreshSessionService {
 
     public void revokeAllByUserId(final long userId) {
         storage.revokeAllByUserId(userId);
+        log.debug("Отозваны все сеансы пользователя №{}", userId);
     }
 
     private String generateToken() {

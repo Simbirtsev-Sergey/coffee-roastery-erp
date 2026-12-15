@@ -1,6 +1,7 @@
 package leti.coffeeroasteryerp.service;
 
 import leti.coffeeroasteryerp.model.User;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.time.Instant;
 
+@Slf4j
 @Service
 public class TokenService {
     private final JwtEncoder jwtEncoder;
@@ -35,7 +37,9 @@ public class TokenService {
                 .claim("pwd_change", user.getMustChangePassword())
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();      // заголовок
-        return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue(); // подпись
+        String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue(); // подпись
+        log.debug("Выпущен токен доступа для пользователя №{}", user.getId());
+        return token;
     }
 
 }

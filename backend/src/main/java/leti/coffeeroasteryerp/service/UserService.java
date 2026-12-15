@@ -76,6 +76,7 @@ public class UserService {
             throw new ConflictException("Пользователь с таким логином или email уже существует");
         }
 
+        log.info("Создан пользователь №{}, назначена роль {}", createdUser.getId(), createdUser.getRole());
         return notifyUser(createdUser, temporaryPassword);
     }
 
@@ -97,6 +98,7 @@ public class UserService {
             return user;
         }));
 
+        log.info("Для пользователя №{} установлен временный пароль, прежние сеансы отозваны", userId);
         return notifyUser(updatedUser, temporaryPassword);
     }
 
@@ -106,7 +108,7 @@ public class UserService {
             passwordNotifier.send(user.getEmail(), user.getLogin(), temporaryPassword);
             emailSent = true;
         } catch (MailException exception) {
-            log.warn("Ошибка отправки письма для userId={}: {}",
+            log.warn("Не удалось отправить письмо с временным паролем пользователю №{}: {}",
                     user.getId(), exception.getClass().getSimpleName());
             emailSent = false;
         }
@@ -143,7 +145,9 @@ public class UserService {
         user.setPasswordHash(newHash);
         user.setMustChangePassword(false);
 
-        return authService.replaceSessionsAfterPasswordChange(user);
+        AuthService.AuthSessionResult session = authService.replaceSessionsAfterPasswordChange(user);
+        log.info("Пользователь №{} изменил пароль, прежние сеансы заменены новым", userId);
+        return session;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -159,6 +163,7 @@ public class UserService {
         } catch (DuplicateKeyException exception) {
             throw new ConflictException("Пользователь с таким email уже существует");
         }
+        log.info("Изменены данные пользователя №{}, назначена роль {}", userId, request.role());
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -171,6 +176,7 @@ public class UserService {
 
         ensureAdminAccessRetained(user);
         userStorage.deleteUser(userId);
+        log.info("Удалён пользователь №{}, операцию выполнил пользователь №{}", userId, currentUserId);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -187,6 +193,7 @@ public class UserService {
         if (!enabled) {
             refreshSessionService.revokeAllByUserId(userId);
         }
+        log.info("Пользователь №{} {}", userId, enabled ? "разблокирован" : "заблокирован");
     }
 
     private User requireUserForUpdate(final Long userId) {

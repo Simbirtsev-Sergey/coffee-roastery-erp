@@ -8,6 +8,7 @@ import leti.coffeeroasteryerp.exception.NotFoundException;
 import leti.coffeeroasteryerp.model.Catalog.ItemCategory;
 import leti.coffeeroasteryerp.storage.WarehouseOperationStorage;
 import leti.coffeeroasteryerp.storage.production.ProductionStorage;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
@@ -26,6 +27,7 @@ import java.util.TreeMap;
 
 import static leti.coffeeroasteryerp.enums.StockLocation.PRODUCTION;
 
+@Slf4j
 @Service
 public class ProductionService {
     private static final Set<String> KILOGRAM_UNITS = Set.of("кг", "кг.", "kg", "килограмм", "килограммы", "килограммов");
@@ -56,7 +58,9 @@ public class ProductionService {
         requireKilograms(lot.unit());
         BigDecimal lossPercent = productionStorage.findRoastLossForShare(request.roastDegreeId())
                 .orElseThrow(() -> new NotFoundException("Степень обжарки не найдена"));
-        return productionStorage.createRoastingTask(request, lossPercent);
+        long id = productionStorage.createRoastingTask(request, lossPercent);
+        log.info("Создано задание на обжарку №{}, партия зелёного кофе №{}", id, request.greenLotId());
+        return id;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -68,6 +72,8 @@ public class ProductionService {
             throw new BadRequestException("Укажите массу до обжарки. Масса после обжарки не может быть больше");
         }
         productionStorage.updateActualMass(id, request);
+        log.info("В задании на обжарку №{} указаны фактические массы: до — {} кг, после — {} кг",
+                id, request.actualGreenKg(), request.actualRoastedKg());
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -88,6 +94,7 @@ public class ProductionService {
         productionStorage.addRoastingMovement(id, task.greenLotId(), task.actualGreenKg().negate());
         productionStorage.addRoastingMovement(id, outputLot, task.actualRoastedKg());
         productionStorage.completeRoastingTask(id, outputLot);
+        log.info("Завершено задание на обжарку №{}, выпущена партия №{}, масса {} кг", id, outputLot, task.actualRoastedKg());
     }
 
     public List<PackagingTask> getPackagingTasks() {
@@ -106,7 +113,9 @@ public class ProductionService {
         var specification = productionStorage.findSpecificationForShare(request.finishedItemId())
                 .orElseThrow(() -> new BadRequestException("Для выбранной продукции нужна спецификация фасовки"));
         requireKilograms(specification.coffeeUnit());
-        return productionStorage.createPackagingTask(request, specification.id());
+        long id = productionStorage.createPackagingTask(request, specification.id());
+        log.info("Создано задание на фасовку №{}, спецификация №{} зафиксирована", id, specification.id());
+        return id;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -147,6 +156,7 @@ public class ProductionService {
         actualByLot.forEach((lotId, quantity) -> productionStorage.addPackagingMovement(id, lotId, quantity.negate()));
         productionStorage.addPackagingMovement(id, outputLot, actualPacks);
         productionStorage.completePackagingTask(id, outputLot, request.actualPacks());
+        log.info("Завершено задание на фасовку №{}, выпущена партия №{}: {} упаковок", id, outputLot, request.actualPacks());
     }
 
     private ProductionStorage.RoastingState lockRoastingTask(final long id) {
@@ -162,6 +172,8 @@ public class ProductionService {
         var balance = stock.findBalance(lotId, PRODUCTION);
         BigDecimal available = balance.available().min(balance.physical());
         if (quantity.compareTo(available) > 0) {
+            log.warn("Недостаточно остатка партии №{} в производстве: требуется {}, доступно {}",
+                    lotId, quantity, available);
             throw new ConflictException("Недостаточно доступного остатка партии «" + lot.number()
                     + "» в производстве. Доступно " + available.stripTrailingZeros().toPlainString());
         }

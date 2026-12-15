@@ -8,6 +8,7 @@ import leti.coffeeroasteryerp.storage.SalesOrderStorage;
 import leti.coffeeroasteryerp.storage.SalesOrderStorage.PricedLine;
 import leti.coffeeroasteryerp.storage.SalesStockStorage;
 import leti.coffeeroasteryerp.storage.WarehouseOperationStorage;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -26,6 +27,7 @@ import java.util.stream.Collectors;
 
 import static leti.coffeeroasteryerp.enums.StockLocation.FINISHED_GOODS_WAREHOUSE;
 
+@Slf4j
 @Service
 public class SalesOrderService {
     private static final int PAGE_SIZE = 20;
@@ -46,6 +48,7 @@ public class SalesOrderService {
     public long createOrder(final SalesOrderRequest request, final long createdBy) throws BadRequestException {
         long id = orders.insertOrder(request.buyerId(), createdBy).orElseThrow(SalesOrderService::invalidBuyer);
         saveLines(id, request.lines());
+        log.info("Создан заказ покупателя №{}, пользователь №{}", id, createdBy);
         return id;
     }
 
@@ -59,6 +62,7 @@ public class SalesOrderService {
         }
         orders.deleteLines(id);
         saveLines(id, request.lines());
+        log.info("Изменён заказ покупателя №{}", id);
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -101,6 +105,7 @@ public class SalesOrderService {
         }
         orders.fixPrices(id, lines);
         orders.updateStatus(id, "CONFIRMED");
+        log.info("Заказ покупателя №{} подтверждён: цены зафиксированы, продукция зарезервирована", id);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -116,6 +121,7 @@ public class SalesOrderService {
             throw new ConflictException("Отменить можно только созданный либо подтверждённый заказ");
         }
         orders.updateStatus(id, "CANCELLED");
+        log.info("Заказ покупателя №{} отменён, резерв освобождён при его наличии", id);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -133,6 +139,7 @@ public class SalesOrderService {
         LocalDate shipmentDate = LocalDate.now(BUSINESS_ZONE);
         for (SalesStockStorage.ReservedLot lot : reserved) {
             if (lot.expiresOn() == null || lot.expiresOn().isBefore(shipmentDate)) {
+                log.warn("Отгрузка заказа №{} отклонена: партия №{} не годна на дату {}", id, lot.id(), shipmentDate);
                 throw new ConflictException("Партия «" + lot.number() + "» не годна на дату отгрузки");
             }
             var balance = warehouse.findBalance(lot.id(), FINISHED_GOODS_WAREHOUSE);
@@ -145,6 +152,7 @@ public class SalesOrderService {
         }
         stock.release(id);
         orders.markShipped(id);
+        log.info("Заказ покупателя №{} отгружен, продукция списана по резерву", id);
     }
 
     private void reserveLine(final long id, final PricedLine line, final List<SalesStockStorage.Lot> lots) {
@@ -162,6 +170,8 @@ public class SalesOrderService {
                 return;
             }
         }
+        log.warn("Подтверждение заказа №{} отклонено: для позиции №{} не хватает {} упаковок",
+                id, line.itemId(), remaining);
         throw new ConflictException("Недостаточно годной продукции для позиции «" + line.name() + "». Не хватает "
                 + remaining.toPlainString() + " уп.");
     }

@@ -2,11 +2,13 @@ package leti.coffeeroasteryerp.service;
 
 import leti.coffeeroasteryerp.dto.catalog.RoastDegree;
 import leti.coffeeroasteryerp.storage.RoastDegreeStorage;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+@Slf4j
 @Service
 public class RoastDegreeService {
     private final RoastDegreeStorage storage;
@@ -22,9 +24,11 @@ public class RoastDegreeService {
 
     public void save(final Long id, final RoastDegree.Request request) {
         storage.save(id, request);
+        log.info("Сохранена степень обжарки: {}", id == null ? "новая запись" : "№" + id);
     }
 
     public void delete(final long id) {
         storage.delete(id);
+        log.info("Удалена степень обжарки №{}", id);
     }
 }

@@ -9,6 +9,7 @@ import leti.coffeeroasteryerp.model.Catalog.ItemCategory;
 import leti.coffeeroasteryerp.storage.PurchaseOrderStorage;
 import leti.coffeeroasteryerp.storage.WarehouseOperationStorage;
 import leti.coffeeroasteryerp.storage.WarehouseOperationStorage.Kind;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,7 @@ import static leti.coffeeroasteryerp.enums.StockLocation.FINISHED_GOODS_WAREHOUS
 import static leti.coffeeroasteryerp.enums.StockLocation.PRODUCTION;
 import static leti.coffeeroasteryerp.enums.StockLocation.RAW_MATERIAL_WAREHOUSE;
 
+@Slf4j
 @Service
 public class WarehouseService {
     private static final int PAGE_SIZE = 20;
@@ -94,6 +96,8 @@ public class WarehouseService {
 
         boolean fullyReceived = remaining.values().stream().allMatch(quantity -> quantity.signum() == 0);
         orders.updateStatus(orderId, fullyReceived ? "RECEIVED" : "PARTIALLY_RECEIVED");
+        log.info("Проведена приёмка №{} по заказу поставщику №{}, получен полностью: {}, пользователь №{}",
+                receiptId, orderId, fullyReceived, postedBy);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -109,6 +113,8 @@ public class WarehouseService {
         var balance = operations.findBalance(request.lotId(), RAW_MATERIAL_WAREHOUSE);
         requireAvailable(lot, balance, request.quantity());
         move(id, request.lotId(), RAW_MATERIAL_WAREHOUSE, PRODUCTION, request.quantity());
+        log.info("Передана в производство партия №{}, количество {}, операция {}, пользователь №{}",
+                request.lotId(), request.quantity(), id, postedBy);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -130,10 +136,16 @@ public class WarehouseService {
         }
         requireAvailable(lot, balance, balance.physical());
         move(id, request.lotId(), PRODUCTION, FINISHED_GOODS_WAREHOUSE, balance.physical());
+        log.info("Принята на склад готовой продукции партия №{}, количество {}, операция {}, пользователь №{}",
+                request.lotId(), balance.physical(), id, postedBy);
     }
 
     private boolean start(final UUID id, final Kind kind, final Object request, final long postedBy) {
-        return operations.startOperation(id, kind, jsonMapper.writeValueAsString(request), postedBy);
+        boolean started = operations.startOperation(id, kind, jsonMapper.writeValueAsString(request), postedBy);
+        if (!started) {
+            log.debug("Повторный запрос складской операции {} пропущен: операция уже проведена", id);
+        }
+        return started;
     }
 
     private WarehouseOperationStorage.Lot lockLot(final long id) {

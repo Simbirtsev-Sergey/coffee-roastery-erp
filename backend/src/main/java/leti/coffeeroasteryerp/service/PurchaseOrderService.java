@@ -5,6 +5,7 @@ import leti.coffeeroasteryerp.dto.procurement.PurchaseOrderRequest;
 import leti.coffeeroasteryerp.exception.ConflictException;
 import leti.coffeeroasteryerp.exception.NotFoundException;
 import leti.coffeeroasteryerp.storage.PurchaseOrderStorage;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class PurchaseOrderService {
     private static final int PAGE_SIZE = 20;
@@ -30,6 +32,7 @@ public class PurchaseOrderService {
         long orderId = orderStorage.insert(request.supplierId(), request.plannedDeliveryDate(), createdBy)
                 .orElseThrow(PurchaseOrderService::invalidSupplier);
         saveLines(orderId, request.lines());
+        log.info("Создан заказ поставщику №{}, пользователь №{}", orderId, createdBy);
         return orderId;
     }
 
@@ -57,6 +60,7 @@ public class PurchaseOrderService {
         }
         orderStorage.deleteLines(orderId);
         saveLines(orderId, request.lines());
+        log.info("Изменён заказ поставщику №{}", orderId);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -85,6 +89,7 @@ public class PurchaseOrderService {
 
         orderStorage.fixPrices(orderId, prices);
         orderStorage.markSent(orderId);
+        log.info("Заказ поставщику №{} отправлен, цены зафиксированы", orderId);
     }
 
     private void saveLines(final long orderId, final List<PurchaseOrderRequest.Line> lines) throws BadRequestException {

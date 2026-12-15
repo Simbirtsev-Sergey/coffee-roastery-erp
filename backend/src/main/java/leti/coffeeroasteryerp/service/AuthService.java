@@ -8,10 +8,12 @@ import leti.coffeeroasteryerp.mappers.UserMapper;
 import leti.coffeeroasteryerp.model.RefreshSession;
 import leti.coffeeroasteryerp.model.User;
 import leti.coffeeroasteryerp.storage.user.UserStorage;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 public class AuthService {
     private final UserStorage userStorage;
@@ -36,7 +38,9 @@ public class AuthService {
                         passwordEncoder.matches(request.getPassword(), candidate.getPasswordHash()))
                 .orElseThrow(() -> new UnauthorizedException("Неверный логин или пароль"));
 
-        return startSession(user);
+        AuthSessionResult session = startSession(user);
+        log.info("Пользователь №{} вошёл в систему", user.getId());
+        return session;
     }
 
     @Transactional
@@ -54,11 +58,13 @@ public class AuthService {
                 refreshSessionService.rotate(session)
                         .orElseThrow(() -> new UnauthorizedException("Сеанс завершён, войдите снова"));
 
+        log.debug("Сеанс пользователя №{} обновлён", user.getId());
         return new AuthSessionResult(response, rotated);
     }
 
     public void logout(final String refreshToken) {
         refreshSessionService.revoke(refreshToken);
+        log.debug("Обработан запрос на выход из системы");
     }
 
     AuthSessionResult replaceSessionsAfterPasswordChange(final User user) {
