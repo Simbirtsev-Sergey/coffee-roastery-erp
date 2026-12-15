@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Avatar, Button, Dropdown, Flex, Layout, Menu, Tag, theme } from 'antd'
 import type { MenuProps } from 'antd'
 import { AppstoreOutlined, BarChartOutlined, DownloadOutlined, HomeOutlined, InboxOutlined, KeyOutlined, LogoutOutlined, ShoppingCartOutlined, ShopOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
-import { Outlet, useLocation, useNavigate } from 'react-router'
+import { Outlet, useLocation, useMatch, useNavigate } from 'react-router'
 import { useAuth } from '../auth/authContext'
 import { ROLE_LABELS, type Role } from '../auth/roles'
 
@@ -34,6 +34,7 @@ export default function AppLayout() {
     const { user, logout, loggingOut } = useAuth()
     const navigate = useNavigate()
     const location = useLocation()
+    const usersPage = useMatch('/users')
     const { token } = theme.useToken()
 
     if (!user) {
@@ -42,6 +43,7 @@ export default function AppLayout() {
 
     const menuItems: MenuProps['items'] = NAV_ITEMS
         .filter((item) => !item.roles || item.roles.includes(user.role))
+        .filter((item) => !usersPage || item.path !== '/catalogs')
         .map((item) => ({ key: item.path, icon: item.icon, label: item.label }))
 
     const userMenuItems: MenuProps['items'] = [

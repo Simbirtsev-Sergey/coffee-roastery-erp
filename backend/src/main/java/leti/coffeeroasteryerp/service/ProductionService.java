@@ -6,7 +6,7 @@ import leti.coffeeroasteryerp.dto.production.RoastingTask;
 import leti.coffeeroasteryerp.exception.ConflictException;
 import leti.coffeeroasteryerp.exception.NotFoundException;
 import leti.coffeeroasteryerp.model.Catalog.ItemCategory;
-import leti.coffeeroasteryerp.storage.WarehouseOperationStorage;
+import leti.coffeeroasteryerp.storage.warehouseoperation.WarehouseOperationStorage;
 import leti.coffeeroasteryerp.storage.production.ProductionStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
@@ -52,7 +52,8 @@ public class ProductionService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public long createRoastingTask(final RoastingTask.Create request) throws BadRequestException {
         var lot = lockLot(request.greenLotId());
-        if (lot.category() != ItemCategory.GREEN_COFFEE || stock.findBalance(request.greenLotId(), PRODUCTION).physical().signum() <= 0) {
+        if (lot.category() != ItemCategory.GREEN_COFFEE ||
+                stock.findBalance(request.greenLotId(), PRODUCTION).physical().signum() <= 0) {
             throw new BadRequestException("Выберите партию зелёного кофе в производстве");
         }
         requireKilograms(lot.unit());
@@ -68,7 +69,8 @@ public class ProductionService {
         var task = lockRoastingTask(id);
         requireCreated(task.status());
         if (request.actualRoastedKg() != null
-                && (request.actualGreenKg() == null || request.actualRoastedKg().compareTo(request.actualGreenKg()) > 0)) {
+                && (request.actualGreenKg() == null ||
+                request.actualRoastedKg().compareTo(request.actualGreenKg()) > 0)) {
             throw new BadRequestException("Укажите массу до обжарки. Масса после обжарки не может быть больше");
         }
         productionStorage.updateActualMass(id, request);
@@ -94,7 +96,8 @@ public class ProductionService {
         productionStorage.addRoastingMovement(id, task.greenLotId(), task.actualGreenKg().negate());
         productionStorage.addRoastingMovement(id, outputLot, task.actualRoastedKg());
         productionStorage.completeRoastingTask(id, outputLot);
-        log.info("Завершено задание на обжарку №{}, выпущена партия №{}, масса {} кг", id, outputLot, task.actualRoastedKg());
+        log.info("Завершено задание на обжарку №{}, выпущена партия №{}, масса {} кг", id,
+                outputLot, task.actualRoastedKg());
     }
 
     public List<PackagingTask> getPackagingTasks() {
@@ -153,10 +156,12 @@ public class ProductionService {
         }
 
         long outputLot = createLot(task.finishedItemId(), "PACK-" + id, request.expiresOn(), "PACKAGING");
-        actualByLot.forEach((lotId, quantity) -> productionStorage.addPackagingMovement(id, lotId, quantity.negate()));
+        actualByLot.forEach((lotId, quantity) ->
+                productionStorage.addPackagingMovement(id, lotId, quantity.negate()));
         productionStorage.addPackagingMovement(id, outputLot, actualPacks);
         productionStorage.completePackagingTask(id, outputLot, request.actualPacks());
-        log.info("Завершено задание на фасовку №{}, выпущена партия №{}: {} упаковок", id, outputLot, request.actualPacks());
+        log.info("Завершено задание на фасовку №{}, выпущена партия №{}: {} упаковок", id, outputLot,
+                request.actualPacks());
     }
 
     private ProductionStorage.RoastingState lockRoastingTask(final long id) {

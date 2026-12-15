@@ -1,7 +1,7 @@
 package leti.coffeeroasteryerp.service;
 
 import leti.coffeeroasteryerp.dto.catalog.PackagingSpecification;
-import leti.coffeeroasteryerp.storage.PackagingSpecificationStorage;
+import leti.coffeeroasteryerp.storage.packagingspecification.PackagingSpecificationStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
 import org.springframework.beans.factory.annotation.Autowired;

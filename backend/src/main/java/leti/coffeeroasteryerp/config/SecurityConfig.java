@@ -42,7 +42,7 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.POST, "/api/auth/logout")
         );
 
-        return http
+return http
                 .csrf(csrf -> csrf
                         .spa()
                         .requireCsrfProtectionMatcher(csrfRoutes))

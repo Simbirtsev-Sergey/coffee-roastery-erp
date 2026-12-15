@@ -2,7 +2,7 @@ package leti.coffeeroasteryerp.service;
 
 import leti.coffeeroasteryerp.enums.Role;
 import leti.coffeeroasteryerp.model.Catalog;
-import leti.coffeeroasteryerp.storage.CatalogStorage;
+import leti.coffeeroasteryerp.storage.catalog.CatalogStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

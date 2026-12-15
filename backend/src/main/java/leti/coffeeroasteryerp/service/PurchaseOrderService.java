@@ -4,7 +4,7 @@ import leti.coffeeroasteryerp.dto.procurement.PurchaseOrderDto;
 import leti.coffeeroasteryerp.dto.procurement.PurchaseOrderRequest;
 import leti.coffeeroasteryerp.exception.ConflictException;
 import leti.coffeeroasteryerp.exception.NotFoundException;
-import leti.coffeeroasteryerp.storage.PurchaseOrderStorage;
+import leti.coffeeroasteryerp.storage.purchaseorder.PurchaseOrderStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
 import org.springframework.stereotype.Service;

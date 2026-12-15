@@ -6,7 +6,7 @@ import leti.coffeeroasteryerp.dto.sales.SalesOrderDto;
 import leti.coffeeroasteryerp.dto.sales.SalesOrderRequest;
 import leti.coffeeroasteryerp.model.Catalog;
 import leti.coffeeroasteryerp.service.SalesOrderService;
-import leti.coffeeroasteryerp.storage.CatalogStorage;
+import leti.coffeeroasteryerp.storage.catalog.CatalogStorage;
 import org.apache.coyote.BadRequestException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;

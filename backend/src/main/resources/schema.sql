@@ -134,9 +134,7 @@ CREATE TABLE IF NOT EXISTS stock_lots (
 CREATE TABLE IF NOT EXISTS stock_movements (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     lot_id      BIGINT         NOT NULL REFERENCES stock_lots(id),
-    location    VARCHAR(30)    NOT NULL CHECK (location IN (
-        'RAW_MATERIAL_WAREHOUSE', 'PRODUCTION', 'FINISHED_GOODS_WAREHOUSE'
-    )),
+    location    VARCHAR(30)    NOT NULL CHECK (location IN ('RAW_MATERIAL_WAREHOUSE', 'PRODUCTION', 'FINISHED_GOODS_WAREHOUSE')),
     quantity    NUMERIC(18, 6) NOT NULL CHECK (quantity <> 0),
     created_at  TIMESTAMPTZ    NOT NULL DEFAULT now()
 );

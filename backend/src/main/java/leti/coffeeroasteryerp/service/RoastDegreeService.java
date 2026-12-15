@@ -1,7 +1,7 @@
 package leti.coffeeroasteryerp.service;
 
 import leti.coffeeroasteryerp.dto.catalog.RoastDegree;
-import leti.coffeeroasteryerp.storage.RoastDegreeStorage;
+import leti.coffeeroasteryerp.storage.roastdegree.RoastDegreeStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

@@ -7,7 +7,7 @@ import leti.coffeeroasteryerp.dto.warehouse.StockBalanceDto;
 import leti.coffeeroasteryerp.dto.warehouse.WarehouseRequests;
 import leti.coffeeroasteryerp.enums.StockLocation;
 import leti.coffeeroasteryerp.service.WarehouseService;
-import leti.coffeeroasteryerp.storage.StockBalanceStorage;
+import leti.coffeeroasteryerp.storage.stockbalance.StockBalanceStorage;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
