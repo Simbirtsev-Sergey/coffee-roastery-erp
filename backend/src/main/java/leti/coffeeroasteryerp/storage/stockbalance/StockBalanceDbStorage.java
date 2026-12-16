@@ -1,8 +1,8 @@
 package leti.coffeeroasteryerp.storage.stockbalance;
 
+import leti.coffeeroasteryerp.dto.catalog.Catalog;
 import leti.coffeeroasteryerp.dto.warehouse.StockBalanceDto;
 import leti.coffeeroasteryerp.enums.StockLocation;
-import leti.coffeeroasteryerp.model.Catalog;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Isolation;

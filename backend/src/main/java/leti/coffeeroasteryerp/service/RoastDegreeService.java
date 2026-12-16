@@ -27,7 +27,7 @@ public class RoastDegreeService {
         log.info("Сохранена степень обжарки: {}", id == null ? "новая запись" : "№" + id);
     }
 
-    public void delete(final long id) {
+    public void delete(final Long id) {
         storage.delete(id);
         log.info("Удалена степень обжарки №{}", id);
     }

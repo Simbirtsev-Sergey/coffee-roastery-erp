@@ -22,7 +22,7 @@ public class RoastDegreeDbStorage implements RoastDegreeStorage {
 
     @Override
     public List<RoastDegree> findAll() {
-        return jdbc.query("SELECT id, name, loss_percent FROM roast_degrees ORDER BY name, id",
+        return jdbc.query("SELECT id, name, loss_percent FROM roast_degrees ORDER BY loss_percent, name, id",
                 (row, index) -> new RoastDegree(row.getLong("id"), row.getString("name"),
                         row.getBigDecimal("loss_percent").stripTrailingZeros().toPlainString()));
     }
@@ -43,7 +43,7 @@ public class RoastDegreeDbStorage implements RoastDegreeStorage {
     }
 
     @Override
-    public void delete(final long id) {
+    public void delete(final Long id) {
         try {
             if (jdbc.update("DELETE FROM roast_degrees WHERE id = ?", id) == 0) {
                 throw new NotFoundException("Степень обжарки не найдена");

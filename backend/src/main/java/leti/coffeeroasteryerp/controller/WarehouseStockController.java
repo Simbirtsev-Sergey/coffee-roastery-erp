@@ -7,7 +7,6 @@ import leti.coffeeroasteryerp.dto.warehouse.StockBalanceDto;
 import leti.coffeeroasteryerp.dto.warehouse.WarehouseRequests;
 import leti.coffeeroasteryerp.enums.StockLocation;
 import leti.coffeeroasteryerp.service.WarehouseService;
-import leti.coffeeroasteryerp.storage.stockbalance.StockBalanceStorage;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -26,11 +25,9 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/warehouse")
 public class WarehouseStockController {
-    private final StockBalanceStorage balanceStorage;
     private final WarehouseService warehouseService;
 
-    public WarehouseStockController(final StockBalanceStorage balanceStorage, final WarehouseService warehouseService) {
-        this.balanceStorage = balanceStorage;
+    public WarehouseStockController(final WarehouseService warehouseService) {
         this.warehouseService = warehouseService;
     }
 
@@ -39,7 +36,7 @@ public class WarehouseStockController {
             @RequestParam(defaultValue = "RAW_MATERIAL_WAREHOUSE") final StockLocation location,
             @RequestParam(defaultValue = "1") @Min(1) final int page
     ) {
-        return balanceStorage.findBalances(location, page);
+        return warehouseService.getStock(location, page);
     }
 
     @GetMapping("/receipt-orders")

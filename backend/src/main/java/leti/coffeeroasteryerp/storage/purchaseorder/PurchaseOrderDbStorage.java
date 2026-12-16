@@ -1,7 +1,8 @@
 package leti.coffeeroasteryerp.storage.purchaseorder;
 
-import leti.coffeeroasteryerp.storage.catalog.CatalogDbStorage;
+import leti.coffeeroasteryerp.dto.procurement.ApplicablePrice;
 import leti.coffeeroasteryerp.dto.procurement.PurchaseOrderDto;
+import leti.coffeeroasteryerp.dto.procurement.PurchaseOrderState;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -16,43 +17,50 @@ public class PurchaseOrderDbStorage implements PurchaseOrderStorage {
     private static final String RECEIVABLE_STATUSES = "('SENT', 'PARTIALLY_RECEIVED')";
     private static final String SELECT_ORDER = """
         SELECT o.id, o.supplier_id, c.name AS supplier_name, (o.created_at AT TIME ZONE 'Europe/Moscow')::date AS order_date,
-               o.planned_delivery_date, o.status, totals.total_amount
-        FROM purchase_orders o JOIN counterparties c ON c.id = o.supplier_id
-        CROSS JOIN LATERAL (
-            SELECT CASE WHEN count(*) = count(unit_price) THEN sum(quantity * unit_price) END AS total_amount
-            FROM purchase_order_line_prices WHERE order_id = o.id
-        ) totals
+               o.planned_delivery_date, o.status,
+               (
+                   SELECT sum(round(quantity * unit_price, 3))
+                   FROM purchase_order_line_prices
+                   WHERE order_id = o.id
+                   HAVING count(*) = count(unit_price)
+               ) AS total_amount
+        FROM purchase_orders o
+        JOIN counterparties c ON c.id = o.supplier_id
         """;
 
     private static final String SELECT_LINES = """
-        SELECT p.item_id, i.name, i.unit, p.quantity, p.unit_price, p.quantity * p.unit_price AS amount,
-               receipts.received_quantity, p.quantity - receipts.received_quantity AS remaining_quantity
-        FROM purchase_order_line_prices p JOIN catalog_items i ON i.id = p.item_id
-        CROSS JOIN LATERAL (
-            SELECT coalesce(sum(l.quantity), 0) AS received_quantity
-            FROM purchase_receipt_lines l JOIN purchase_receipts r ON r.id = l.receipt_id
-            WHERE l.order_id = p.order_id AND l.item_id = p.item_id AND r.status = 'POSTED'
-        ) receipts
+        SELECT p.item_id, i.name, i.unit, p.quantity, p.unit_price, round(p.quantity * p.unit_price, 3) AS amount,
+               coalesce(receipts.received_quantity, 0) AS received_quantity,
+               p.quantity - coalesce(receipts.received_quantity, 0) AS remaining_quantity
+        FROM purchase_order_line_prices p
+        JOIN catalog_items i ON i.id = p.item_id
+        LEFT JOIN (
+            SELECT l.item_id, sum(l.quantity) AS received_quantity
+            FROM purchase_receipt_lines l
+            JOIN purchase_receipts r ON r.id = l.receipt_id
+            WHERE l.order_id = ? AND r.status = 'POSTED'
+            GROUP BY l.item_id
+        ) receipts ON receipts.item_id = p.item_id
         WHERE p.order_id = ? ORDER BY p.item_id
         """;
 
     private static final String INSERT_ORDER = """
         INSERT INTO purchase_orders (supplier_id, planned_delivery_date, created_by)
-        SELECT id, ?, ? FROM counterparties WHERE id = ? AND %s FOR SHARE
+        SELECT id, ?, ? FROM counterparties WHERE id = ? AND kind = 'SUPPLIER' FOR SHARE
         RETURNING id
-        """.formatted(CatalogDbStorage.SUPPLIER_CONDITION);
+        """;
 
     private static final String INSERT_LINE = """
         INSERT INTO purchase_order_lines (order_id, item_id, quantity)
-        SELECT ?, id, ? FROM catalog_items WHERE id = ? AND %s FOR SHARE
-        """.formatted(CatalogDbStorage.PURCHASABLE_ITEM_CONDITION);
+        SELECT ?, id, ? FROM catalog_items WHERE id = ? AND category IN ('GREEN_COFFEE', 'PACKAGING') FOR SHARE
+        """;
 
     private static final String UPDATE_ORDER = """
         UPDATE purchase_orders o
         SET supplier_id = c.id, planned_delivery_date = ?
-        FROM (SELECT id FROM counterparties WHERE id = ? AND %s FOR SHARE) c
+        FROM (SELECT id FROM counterparties WHERE id = ? AND kind = 'SUPPLIER' FOR SHARE) c
         WHERE o.id = ?
-        """.formatted(CatalogDbStorage.SUPPLIER_CONDITION);
+        """;
 
     private static final RowMapper<PurchaseOrderDto> ORDER_MAPPER = (row, index) -> new PurchaseOrderDto(
             row.getLong("id"), row.getLong("supplier_id"), row.getString("supplier_name"),
@@ -110,13 +118,13 @@ public class PurchaseOrderDbStorage implements PurchaseOrderStorage {
                 decimal(row.getBigDecimal("quantity")), decimal(row.getBigDecimal("unit_price")),
                 decimal(row.getBigDecimal("amount")), decimal(row.getBigDecimal("received_quantity")),
                 decimal(row.getBigDecimal("remaining_quantity"))
-        ), orderId);
+        ), orderId, orderId);
     }
 
     @Override
-    public Optional<OrderState> findStateForUpdate(final long orderId) {
+    public Optional<PurchaseOrderState> findStateForUpdate(final long orderId) {
         return jdbc.query("SELECT status, planned_delivery_date FROM purchase_orders WHERE id = ? FOR UPDATE",
-                (row, index) -> new OrderState(row.getString("status"), row.getObject("planned_delivery_date", LocalDate.class)),
+                (row, index) -> new PurchaseOrderState(row.getString("status"), row.getObject("planned_delivery_date", LocalDate.class)),
                 orderId).stream().findFirst();
     }
 

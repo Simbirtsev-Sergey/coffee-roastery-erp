@@ -1,9 +1,13 @@
 package leti.coffeeroasteryerp.service;
 
+import leti.coffeeroasteryerp.dto.catalog.Catalog;
+import leti.coffeeroasteryerp.dto.procurement.ApplicablePrice;
 import leti.coffeeroasteryerp.dto.procurement.PurchaseOrderDto;
 import leti.coffeeroasteryerp.dto.procurement.PurchaseOrderRequest;
+import leti.coffeeroasteryerp.dto.procurement.PurchaseOrderState;
 import leti.coffeeroasteryerp.exception.ConflictException;
 import leti.coffeeroasteryerp.exception.NotFoundException;
+import leti.coffeeroasteryerp.storage.catalog.CatalogStorage;
 import leti.coffeeroasteryerp.storage.purchaseorder.PurchaseOrderStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
@@ -22,9 +26,15 @@ public class PurchaseOrderService {
     private static final int PAGE_SIZE = 20;
 
     private final PurchaseOrderStorage orderStorage;
+    private final CatalogStorage catalogStorage;
 
-    public PurchaseOrderService(final PurchaseOrderStorage orderStorage) {
+    public PurchaseOrderService(final PurchaseOrderStorage orderStorage, final CatalogStorage catalogStorage) {
         this.orderStorage = orderStorage;
+        this.catalogStorage = catalogStorage;
+    }
+
+    public Catalog getOrderOptions() {
+        return catalogStorage.findPurchaseOptions();
     }
 
     @Transactional(rollbackFor = BadRequestException.class)
@@ -50,7 +60,7 @@ public class PurchaseOrderService {
 
     @Transactional(rollbackFor = BadRequestException.class)
     public void updateOrder(final long orderId, final PurchaseOrderRequest request) throws BadRequestException {
-        PurchaseOrderStorage.OrderState state = orderStorage.findStateForUpdate(orderId)
+        PurchaseOrderState state = orderStorage.findStateForUpdate(orderId)
                 .orElseThrow(() -> orderNotFound(orderId));
         if (!"CREATED".equals(state.status())) {
             throw new ConflictException("Редактировать можно только заказ со статусом «Создан»");
@@ -65,7 +75,7 @@ public class PurchaseOrderService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void sendOrder(final long orderId) {
-        PurchaseOrderStorage.OrderState state = orderStorage.findStateForUpdate(orderId)
+        PurchaseOrderState state = orderStorage.findStateForUpdate(orderId)
                 .orElseThrow(() -> orderNotFound(orderId));
         if ("SENT".equals(state.status())) {
             return;
@@ -77,12 +87,12 @@ public class PurchaseOrderService {
             throw new ConflictException("Укажите плановую дату поставки");
         }
 
-        List<PurchaseOrderStorage.ApplicablePrice> prices = orderStorage.findApplicablePrices(orderId);
+        List<ApplicablePrice> prices = orderStorage.findApplicablePrices(orderId);
         if (prices.isEmpty()) {
             throw new ConflictException("Добавьте хотя бы одну позицию заказа");
         }
         String itemsWithoutPrice = prices.stream().filter(price -> price.unitPrice() == null)
-                .map(PurchaseOrderStorage.ApplicablePrice::itemName).collect(Collectors.joining(", "));
+                .map(ApplicablePrice::itemName).collect(Collectors.joining(", "));
         if (!itemsWithoutPrice.isEmpty()) {
             throw new ConflictException("Нет закупочной цены на дату заказа для позиций: " + itemsWithoutPrice);
         }

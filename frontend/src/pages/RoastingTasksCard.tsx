@@ -6,6 +6,7 @@ import {
     PRODUCTION_STATUS_LABELS, completeRoastingTask, createRoastingTask, updateRoastingMass,
     type NewRoastingTask, type ProductionLot, type RoastingActualMass, type RoastingTask,
 } from '../api/production'
+import { DECIMAL_STEP, decimalPlacesRule, positiveDecimalRule } from '../forms/decimalInput'
 
 interface Props {
     tasks: RoastingTask[]
@@ -69,8 +70,8 @@ export default function RoastingTasksCard({ tasks, lots, items, degrees, reload 
                                 value: degree.id, label: `${degree.name} (${degree.lossPercent}%)`,
                             }))} />
                         </Form.Item>
-                        <Form.Item name="plannedGreenKg" label="Плановая масса, кг" rules={[{ required: true }]}>
-                            <InputNumber stringMode min="0.000001" precision={6} style={{ width: 150 }} />
+                        <Form.Item name="plannedGreenKg" label="Плановая масса, кг" rules={[{ required: true }, decimalPlacesRule, positiveDecimalRule]}>
+                            <InputNumber stringMode min="0" step={DECIMAL_STEP} style={{ width: 150 }} />
                         </Form.Item>
                         <Form.Item>
                             <Button type="primary" htmlType="submit" disabled={!greenLots.length || !degrees.length}>
@@ -111,11 +112,11 @@ export default function RoastingTasksCard({ tasks, lots, items, degrees, reload 
                         if (action) return submit(() => updateRoastingMass(action.task.id, request),
                             () => setAction(null), 'Масса сохранена')
                     }}>
-                        <Form.Item name="actualGreenKg" label="Фактическая масса до обжарки, кг">
-                            <InputNumber stringMode min="0.000001" precision={6} style={{ width: '100%' }} />
+                        <Form.Item name="actualGreenKg" label="Фактическая масса до обжарки, кг" rules={[decimalPlacesRule, positiveDecimalRule]}>
+                            <InputNumber stringMode min="0" step={DECIMAL_STEP} style={{ width: '100%' }} />
                         </Form.Item>
-                        <Form.Item name="actualRoastedKg" label="Фактическая масса после обжарки, кг">
-                            <InputNumber stringMode min="0.000001" precision={6} style={{ width: '100%' }} />
+                        <Form.Item name="actualRoastedKg" label="Фактическая масса после обжарки, кг" rules={[decimalPlacesRule, positiveDecimalRule]}>
+                            <InputNumber stringMode min="0" step={DECIMAL_STEP} style={{ width: '100%' }} />
                         </Form.Item>
                     </Form>
                 </div>

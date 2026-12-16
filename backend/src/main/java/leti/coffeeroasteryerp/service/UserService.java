@@ -1,5 +1,6 @@
 package leti.coffeeroasteryerp.service;
 
+import leti.coffeeroasteryerp.dto.auth.AuthSessionResult;
 import leti.coffeeroasteryerp.dto.user.ChangePasswordRequest;
 import leti.coffeeroasteryerp.dto.user.NewUserRequest;
 import leti.coffeeroasteryerp.dto.user.UpdateUserRequest;
@@ -21,15 +22,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.mail.MailException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Objects;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -123,7 +124,7 @@ public class UserService {
     }
 
     @Transactional
-    public AuthService.AuthSessionResult changePassword(
+    public AuthSessionResult changePassword(
             final Long userId,
             final ChangePasswordRequest request
     ) throws BadRequestException {
@@ -145,7 +146,7 @@ public class UserService {
         user.setPasswordHash(newHash);
         user.setMustChangePassword(false);
 
-        AuthService.AuthSessionResult session = authService.replaceSessionsAfterPasswordChange(user);
+        AuthSessionResult session = authService.replaceSessionsAfterPasswordChange(user);
         log.info("Пользователь №{} изменил пароль, прежние сеансы заменены новым", userId);
         return session;
     }

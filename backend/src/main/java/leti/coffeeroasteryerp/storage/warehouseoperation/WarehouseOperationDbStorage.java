@@ -1,8 +1,10 @@
 package leti.coffeeroasteryerp.storage.warehouseoperation;
 
+import leti.coffeeroasteryerp.dto.catalog.Catalog;
+import leti.coffeeroasteryerp.dto.warehouse.StockBalance;
+import leti.coffeeroasteryerp.dto.warehouse.WarehouseLot;
 import leti.coffeeroasteryerp.enums.StockLocation;
 import leti.coffeeroasteryerp.exception.ConflictException;
-import leti.coffeeroasteryerp.model.Catalog;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -62,24 +64,24 @@ public class WarehouseOperationDbStorage implements WarehouseOperationStorage {
     }
 
     @Override
-    public Optional<Lot> findLotForUpdate(final long lotId) {
+    public Optional<WarehouseLot> findLotForUpdate(final long lotId) {
         return jdbc.query("""
                 SELECT l.lot_number, l.origin, l.item_id, i.category, i.unit FROM stock_lots l
                 JOIN catalog_items i ON i.id = l.item_id WHERE l.id = ? FOR UPDATE OF l
-                """, (row, index) -> new Lot(row.getString("lot_number"), row.getString("origin"),
+                """, (row, index) -> new WarehouseLot(row.getString("lot_number"), row.getString("origin"),
                 Catalog.ItemCategory.valueOf(row.getString("category")), row.getLong("item_id"), row.getString("unit")),
                 lotId).stream().findFirst();
     }
 
     @Override
-    public Balance findBalance(final long lotId, final StockLocation location) {
+    public StockBalance findBalance(final long lotId, final StockLocation location) {
         return jdbc.queryForObject("""
                 SELECT coalesce(b.quantity, 0) AS physical, coalesce(b.quantity, 0) - coalesce(r.quantity, 0) AS available
                 FROM stock_lots l
                 LEFT JOIN stock_balances b ON b.lot_id = l.id AND b.location = ?
                 LEFT JOIN active_stock_reservations r ON r.lot_id = l.id AND r.location = ?
                 WHERE l.id = ?
-                """, (row, index) -> new Balance(row.getBigDecimal("physical"), row.getBigDecimal("available")),
+                """, (row, index) -> new StockBalance(row.getBigDecimal("physical"), row.getBigDecimal("available")),
                 location.name(), location.name(), lotId);
     }
 

@@ -1,12 +1,16 @@
 package leti.coffeeroasteryerp.service;
 
+import leti.coffeeroasteryerp.dto.catalog.Catalog.ItemCategory;
 import leti.coffeeroasteryerp.dto.procurement.PurchaseOrderDto;
+import leti.coffeeroasteryerp.dto.warehouse.StockBalance;
+import leti.coffeeroasteryerp.dto.warehouse.StockBalanceDto;
+import leti.coffeeroasteryerp.dto.warehouse.WarehouseLot;
 import leti.coffeeroasteryerp.dto.warehouse.WarehouseRequests;
 import leti.coffeeroasteryerp.enums.StockLocation;
 import leti.coffeeroasteryerp.exception.ConflictException;
 import leti.coffeeroasteryerp.exception.NotFoundException;
-import leti.coffeeroasteryerp.model.Catalog.ItemCategory;
 import leti.coffeeroasteryerp.storage.purchaseorder.PurchaseOrderStorage;
+import leti.coffeeroasteryerp.storage.stockbalance.StockBalanceStorage;
 import leti.coffeeroasteryerp.storage.warehouseoperation.WarehouseOperationStorage;
 import leti.coffeeroasteryerp.storage.warehouseoperation.WarehouseOperationStorage.Kind;
 import lombok.extern.slf4j.Slf4j;
@@ -34,14 +38,21 @@ public class WarehouseService {
     private final PurchaseOrderStorage orders;
     private final PurchaseOrderService purchaseOrderService;
     private final WarehouseOperationStorage operations;
+    private final StockBalanceStorage balanceStorage;
     private final JsonMapper jsonMapper;
 
     public WarehouseService(final PurchaseOrderStorage orders, final PurchaseOrderService purchaseOrderService,
-                            final WarehouseOperationStorage operations, final JsonMapper jsonMapper) {
+                            final WarehouseOperationStorage operations, final StockBalanceStorage balanceStorage,
+                            final JsonMapper jsonMapper) {
         this.orders = orders;
         this.purchaseOrderService = purchaseOrderService;
         this.operations = operations;
+        this.balanceStorage = balanceStorage;
         this.jsonMapper = jsonMapper;
+    }
+
+    public StockBalanceDto.Page getStock(final StockLocation location, final int page) {
+        return balanceStorage.findBalances(location, page);
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -148,7 +159,7 @@ public class WarehouseService {
         return started;
     }
 
-    private WarehouseOperationStorage.Lot lockLot(final long id) {
+    private WarehouseLot lockLot(final long id) {
         return operations.findLotForUpdate(id).orElseThrow(() -> new NotFoundException("Партия с ID " + id + " не найдена"));
     }
 
@@ -163,8 +174,8 @@ public class WarehouseService {
         }
     }
 
-    private static void requireAvailable(final WarehouseOperationStorage.Lot lot,
-                                         final WarehouseOperationStorage.Balance balance, final BigDecimal quantity) {
+    private static void requireAvailable(final WarehouseLot lot,
+                                         final StockBalance balance, final BigDecimal quantity) {
         if (quantity.compareTo(balance.available()) > 0) {
             throw new ConflictException("Недостаточно доступного остатка партии «" + lot.number()
                     + "». Доступно " + display(balance.available()));

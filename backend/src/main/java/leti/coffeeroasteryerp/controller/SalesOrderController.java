@@ -2,11 +2,11 @@ package leti.coffeeroasteryerp.controller;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import leti.coffeeroasteryerp.dto.catalog.Catalog;
+import leti.coffeeroasteryerp.dto.sales.CreatedSalesOrder;
 import leti.coffeeroasteryerp.dto.sales.SalesOrderDto;
 import leti.coffeeroasteryerp.dto.sales.SalesOrderRequest;
-import leti.coffeeroasteryerp.model.Catalog;
 import leti.coffeeroasteryerp.service.SalesOrderService;
-import leti.coffeeroasteryerp.storage.catalog.CatalogStorage;
 import org.apache.coyote.BadRequestException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,17 +24,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/sales")
 public class SalesOrderController {
-    private final CatalogStorage catalogStorage;
     private final SalesOrderService sales;
 
-    public SalesOrderController(final CatalogStorage catalogStorage, final SalesOrderService sales) {
-        this.catalogStorage = catalogStorage;
+    public SalesOrderController(final SalesOrderService sales) {
         this.sales = sales;
     }
 
     @GetMapping("/order-options")
     public Catalog getOrderOptions() {
-        return catalogStorage.findSalesOptions();
+        return sales.getOrderOptions();
     }
 
     @GetMapping("/orders")
@@ -49,9 +47,9 @@ public class SalesOrderController {
 
     @PostMapping("/orders")
     @ResponseStatus(HttpStatus.CREATED)
-    public CreatedOrder create(@Valid @RequestBody final SalesOrderRequest request, @AuthenticationPrincipal final Jwt jwt)
-            throws BadRequestException {
-        return new CreatedOrder(sales.createOrder(request, Long.parseLong(jwt.getSubject())), "CREATED");
+    public CreatedSalesOrder create(@Valid @RequestBody final SalesOrderRequest request,
+                               @AuthenticationPrincipal final Jwt jwt) throws BadRequestException {
+        return new CreatedSalesOrder(sales.createOrder(request, Long.parseLong(jwt.getSubject())), "CREATED");
     }
 
     @PutMapping("/orders/{id}")
@@ -61,10 +59,10 @@ public class SalesOrderController {
         sales.updateOrder(id, request);
     }
 
-    @PostMapping("/orders/{id}/confirm")
+    @PostMapping("/orders/{id}/ship")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void confirm(@PathVariable("id") final long id) {
-        sales.confirm(id);
+    public void ship(@PathVariable("id") final long id) {
+        sales.ship(id);
     }
 
     @PostMapping("/orders/{id}/cancel")
@@ -73,11 +71,9 @@ public class SalesOrderController {
         sales.cancel(id);
     }
 
-    @PostMapping("/orders/{id}/ship")
+    @PostMapping("/orders/{id}/confirm")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void ship(@PathVariable("id") final long id) {
-        sales.ship(id);
+    public void confirm(@PathVariable("id") final long id) {
+        sales.confirm(id);
     }
-
-    public record CreatedOrder(long id, String status) {}
 }

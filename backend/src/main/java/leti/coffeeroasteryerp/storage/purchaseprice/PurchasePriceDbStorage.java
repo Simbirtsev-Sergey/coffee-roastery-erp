@@ -1,6 +1,5 @@
 package leti.coffeeroasteryerp.storage.purchaseprice;
 
-import leti.coffeeroasteryerp.storage.catalog.CatalogDbStorage;
 import leti.coffeeroasteryerp.dto.procurement.PurchasePriceDto;
 import leti.coffeeroasteryerp.dto.procurement.PurchasePriceRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -14,10 +13,14 @@ public class PurchasePriceDbStorage implements PurchasePriceStorage {
     private static final String UPSERT_PRICE = """
         INSERT INTO purchase_prices (supplier_id, item_id, valid_from, unit_price)
         SELECT c.id, i.id, ?, ?
-        FROM counterparties c CROSS JOIN catalog_items i
-        WHERE c.id = ? AND i.id = ? AND %s AND %s FOR SHARE OF c, i
+        FROM counterparties c
+        JOIN catalog_items i ON i.id = ?
+        WHERE c.id = ?
+          AND c.kind = 'SUPPLIER'
+          AND i.category IN ('GREEN_COFFEE', 'PACKAGING')
+        FOR SHARE OF c, i
         ON CONFLICT (supplier_id, item_id, valid_from) DO UPDATE SET unit_price = EXCLUDED.unit_price
-        """.formatted(CatalogDbStorage.SUPPLIER_CONDITION, CatalogDbStorage.PURCHASABLE_ITEM_CONDITION);
+        """;
 
     private static final String SELECT_PRICES = """
         SELECT p.supplier_id, c.name AS supplier_name, p.item_id, i.name AS item_name, p.valid_from, p.unit_price
@@ -44,7 +47,7 @@ public class PurchasePriceDbStorage implements PurchasePriceStorage {
 
     @Override
     public boolean save(final PurchasePriceRequest request) {
-        return jdbc.update(UPSERT_PRICE, request.validFrom(), request.unitPrice(), request.supplierId(), request.itemId()) == 1;
+        return jdbc.update(UPSERT_PRICE, request.validFrom(), request.unitPrice(), request.itemId(), request.supplierId()) == 1;
     }
 
     @Override

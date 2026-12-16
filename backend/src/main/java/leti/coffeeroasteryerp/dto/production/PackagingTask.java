@@ -27,7 +27,7 @@ public record PackagingTask(long id, String finishedItemName, long plannedPacks,
 
     public record Consumption(
             @NotNull(message = "Выберите партию") @Positive Long lotId,
-            @NotNull(message = "Укажите количество из партии") @Positive @Digits(integer = 12, fraction = 6)
+            @NotNull(message = "Укажите количество из партии") @Positive @Digits(integer = 12, fraction = 3)
             BigDecimal quantity
     ) {}
 

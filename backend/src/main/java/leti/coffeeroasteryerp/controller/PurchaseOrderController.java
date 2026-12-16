@@ -2,11 +2,11 @@ package leti.coffeeroasteryerp.controller;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import leti.coffeeroasteryerp.dto.catalog.Catalog;
+import leti.coffeeroasteryerp.dto.procurement.CreatedPurchaseOrder;
 import leti.coffeeroasteryerp.dto.procurement.PurchaseOrderDto;
 import leti.coffeeroasteryerp.dto.procurement.PurchaseOrderRequest;
-import leti.coffeeroasteryerp.model.Catalog;
 import leti.coffeeroasteryerp.service.PurchaseOrderService;
-import leti.coffeeroasteryerp.storage.catalog.CatalogStorage;
 import org.apache.coyote.BadRequestException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,30 +21,26 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.LocalDate;
-
 @RestController
 @RequestMapping("/api/procurement")
 public class PurchaseOrderController {
-    private final CatalogStorage catalogStorage;
     private final PurchaseOrderService orderService;
 
-    public PurchaseOrderController(final CatalogStorage catalogStorage, final PurchaseOrderService orderService) {
-        this.catalogStorage = catalogStorage;
+    public PurchaseOrderController(final PurchaseOrderService orderService) {
         this.orderService = orderService;
     }
 
     @GetMapping("/order-options")
     public Catalog getOrderOptions() {
-        return catalogStorage.findPurchaseOptions();
+        return orderService.getOrderOptions();
     }
 
     @PostMapping("/orders")
     @ResponseStatus(HttpStatus.CREATED)
-    public CreatedOrder createOrder(@Valid @RequestBody final PurchaseOrderRequest request,
+    public CreatedPurchaseOrder createOrder(@Valid @RequestBody final PurchaseOrderRequest request,
                                     @AuthenticationPrincipal final Jwt jwt) throws BadRequestException {
         long orderId = orderService.createOrder(request, Long.parseLong(jwt.getSubject()));
-        return new CreatedOrder(orderId, "CREATED", request.plannedDeliveryDate());
+        return new CreatedPurchaseOrder(orderId, "CREATED", request.plannedDeliveryDate());
     }
 
     @GetMapping("/orders")
@@ -69,6 +65,4 @@ public class PurchaseOrderController {
     public void sendOrder(@PathVariable("id") final long orderId) {
         orderService.sendOrder(orderId);
     }
-
-    public record CreatedOrder(long id, String status, LocalDate plannedDeliveryDate) {}
 }

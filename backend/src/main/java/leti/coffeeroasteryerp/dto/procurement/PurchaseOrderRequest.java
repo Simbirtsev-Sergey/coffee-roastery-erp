@@ -18,7 +18,7 @@ public record PurchaseOrderRequest(
     public record Line(
             @NotNull(message = "Выберите позицию номенклатуры") @Positive Long itemId,
             @NotNull(message = "Укажите количество") @Positive(message = "Количество должно быть больше нуля")
-            @Digits(integer = 12, fraction = 6, message = "Количество должно содержать до 12 цифр и до 6 знаков после запятой")
+            @Digits(integer = 12, fraction = 3, message = "Количество должно содержать до 12 цифр и до 3 знаков после запятой")
             BigDecimal quantity
     ) {}
 }

@@ -7,8 +7,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 public record TradeReport(List<Line> lines, String totalAmount) {
-    public record Line(long operationId, long orderId, LocalDate operationDate, String counterpartyName,
-                       long itemId, String itemName, String unit,
+    public record Line(Long operationId, Long orderId, LocalDate operationDate, String counterpartyName,
+                       Long itemId, String itemName, String unit,
                        @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal quantity,
                        @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal unitPrice,
                        @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal amount) {}

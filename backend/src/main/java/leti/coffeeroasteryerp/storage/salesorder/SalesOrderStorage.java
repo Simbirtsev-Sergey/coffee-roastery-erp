@@ -1,5 +1,6 @@
 package leti.coffeeroasteryerp.storage.salesorder;
 
+import leti.coffeeroasteryerp.dto.sales.PricedLine;
 import leti.coffeeroasteryerp.dto.sales.SalesOrderDto;
 
 import java.math.BigDecimal;
@@ -30,15 +31,4 @@ public interface SalesOrderStorage {
     List<PricedLine> findLines(final long id);
 
     void fixPrices(final long orderId, final List<PricedLine> lines);
-
-    record PricedLine(long itemId, String name, BigDecimal quantity, BigDecimal unitPrice) {
-        public SalesOrderDto.Line toDto() {
-            return new SalesOrderDto.Line(itemId, name, decimal(quantity), decimal(unitPrice),
-                    unitPrice == null ? null : decimal(quantity.multiply(unitPrice)));
-        }
-    }
-
-    private static String decimal(final BigDecimal value) {
-        return value == null ? null : value.stripTrailingZeros().toPlainString();
-    }
 }

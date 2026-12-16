@@ -1,10 +1,10 @@
 package leti.coffeeroasteryerp.storage.packagingspecification;
 
+import leti.coffeeroasteryerp.dto.catalog.Catalog.ItemCategory;
 import leti.coffeeroasteryerp.dto.catalog.PackagingSpecification;
 import leti.coffeeroasteryerp.dto.catalog.PackagingSpecification.Request;
 import leti.coffeeroasteryerp.exception.ConflictException;
 import leti.coffeeroasteryerp.exception.NotFoundException;
-import leti.coffeeroasteryerp.model.Catalog.ItemCategory;
 import org.apache.coyote.BadRequestException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;

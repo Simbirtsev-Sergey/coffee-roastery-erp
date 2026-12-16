@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS users (
     id                   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     login                VARCHAR(50)  NOT NULL UNIQUE,
     full_name            VARCHAR(150) NOT NULL,
-    email                VARCHAR(150) NOT NULL UNIQUE,
+    email                VARCHAR(254) NOT NULL UNIQUE,
     password_hash        VARCHAR(100) NOT NULL,
     must_change_password BOOLEAN      NOT NULL DEFAULT TRUE,
     role                 VARCHAR(30)  NOT NULL,
@@ -12,6 +12,19 @@ CREATE TABLE IF NOT EXISTS users (
         'ADMIN', 'SALES_MANAGER', 'PROCUREMENT_MANAGER', 'STOREKEEPER', 'PRODUCTION_MANAGER', 'DIRECTOR'
     ))
 );
+
+DO '
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema()
+          AND table_name = ''users''
+          AND column_name = ''email''
+          AND character_maximum_length = 150
+    ) THEN
+        ALTER TABLE users ALTER COLUMN email TYPE VARCHAR(254);
+    END IF;
+END';
 
 CREATE TABLE IF NOT EXISTS refresh_sessions (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -45,7 +58,7 @@ CREATE TABLE IF NOT EXISTS catalog_items (
 CREATE TABLE IF NOT EXISTS roast_degrees (
     id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name          VARCHAR(150) NOT NULL,
-    loss_percent  NUMERIC(8,6) NOT NULL CHECK (loss_percent >= 0 AND loss_percent < 100)
+    loss_percent  NUMERIC(5, 3) NOT NULL CHECK (loss_percent >= 0 AND loss_percent < 100)
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS roast_degrees_name_idx ON roast_degrees (lower(name));
@@ -54,14 +67,14 @@ CREATE TABLE IF NOT EXISTS packaging_specifications (
     id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     finished_item_id   BIGINT         NOT NULL UNIQUE REFERENCES catalog_items(id),
     roasted_coffee_id  BIGINT         NOT NULL REFERENCES catalog_items(id),
-    net_weight_kg      NUMERIC(18, 6) NOT NULL CHECK (net_weight_kg > 0),
+    net_weight_kg      NUMERIC(15, 3) NOT NULL CHECK (net_weight_kg > 0),
     CHECK (finished_item_id <> roasted_coffee_id)
 );
 
 CREATE TABLE IF NOT EXISTS packaging_spec_materials (
     specification_id  BIGINT         NOT NULL REFERENCES packaging_specifications(id) ON DELETE CASCADE,
     item_id           BIGINT         NOT NULL REFERENCES catalog_items(id),
-    quantity          NUMERIC(18, 6) NOT NULL CHECK (quantity > 0),
+    quantity          NUMERIC(15, 3) NOT NULL CHECK (quantity > 0),
     PRIMARY KEY (specification_id, item_id)
 );
 
@@ -77,18 +90,18 @@ CREATE TABLE IF NOT EXISTS purchase_orders (
 CREATE TABLE IF NOT EXISTS purchase_order_lines (
     order_id  BIGINT         NOT NULL REFERENCES purchase_orders(id) ON DELETE CASCADE,
     item_id   BIGINT         NOT NULL REFERENCES catalog_items(id),
-    quantity  NUMERIC(18, 6) NOT NULL CHECK (quantity > 0),
+    quantity  NUMERIC(15, 3) NOT NULL CHECK (quantity > 0),
     PRIMARY KEY (order_id, item_id)
 );
 
 ALTER TABLE purchase_order_lines
-    ADD COLUMN IF NOT EXISTS fixed_unit_price NUMERIC(18, 6) CHECK (fixed_unit_price >= 0);
+    ADD COLUMN IF NOT EXISTS fixed_unit_price NUMERIC(15, 3) CHECK (fixed_unit_price >= 0);
 
 CREATE TABLE IF NOT EXISTS purchase_prices (
     supplier_id  BIGINT         NOT NULL REFERENCES counterparties(id),
     item_id      BIGINT         NOT NULL REFERENCES catalog_items(id),
     valid_from   DATE           NOT NULL,
-    unit_price   NUMERIC(18, 6) NOT NULL CHECK (unit_price >= 0),
+    unit_price   NUMERIC(15, 3) NOT NULL CHECK (unit_price >= 0),
     PRIMARY KEY (supplier_id, item_id, valid_from)
 );
 
@@ -104,7 +117,7 @@ CREATE TABLE IF NOT EXISTS purchase_receipt_lines (
     receipt_id  BIGINT         NOT NULL,
     order_id    BIGINT         NOT NULL,
     item_id     BIGINT         NOT NULL,
-    quantity    NUMERIC(18, 6) NOT NULL CHECK (quantity > 0),
+    quantity    NUMERIC(15, 3) NOT NULL CHECK (quantity > 0),
     FOREIGN KEY (receipt_id, order_id) REFERENCES purchase_receipts(id, order_id) ON DELETE CASCADE,
     FOREIGN KEY (order_id, item_id) REFERENCES purchase_order_lines(order_id, item_id)
 );
@@ -135,7 +148,7 @@ CREATE TABLE IF NOT EXISTS stock_movements (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     lot_id      BIGINT         NOT NULL REFERENCES stock_lots(id),
     location    VARCHAR(30)    NOT NULL CHECK (location IN ('RAW_MATERIAL_WAREHOUSE', 'PRODUCTION', 'FINISHED_GOODS_WAREHOUSE')),
-    quantity    NUMERIC(18, 6) NOT NULL CHECK (quantity <> 0),
+    quantity    NUMERIC(15, 3) NOT NULL CHECK (quantity <> 0),
     created_at  TIMESTAMPTZ    NOT NULL DEFAULT now()
 );
 
@@ -182,7 +195,7 @@ CREATE TABLE IF NOT EXISTS stock_reservations (
     location     VARCHAR(30)    NOT NULL CHECK (location IN (
         'RAW_MATERIAL_WAREHOUSE', 'PRODUCTION', 'FINISHED_GOODS_WAREHOUSE'
     )),
-    quantity     NUMERIC(18, 6) NOT NULL CHECK (quantity > 0),
+    quantity     NUMERIC(15, 3) NOT NULL CHECK (quantity > 0),
     released_at  TIMESTAMPTZ
 );
 
@@ -197,7 +210,7 @@ GROUP BY lot_id, location;
 
 CREATE TABLE IF NOT EXISTS sales_orders (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    buyer_id    BIGINT NOT NULL REFERENCES counterparties(id),
+    buyer_id    BIGINT      NOT NULL REFERENCES counterparties(id),
     status      VARCHAR(30) NOT NULL DEFAULT 'CREATED' CHECK (status IN ('CREATED', 'CONFIRMED', 'CANCELLED', 'SHIPPED')),
     created_by  BIGINT REFERENCES users(id) ON DELETE SET NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -208,7 +221,7 @@ CREATE TABLE IF NOT EXISTS sales_order_lines (
     order_id          BIGINT        NOT NULL REFERENCES sales_orders(id) ON DELETE CASCADE,
     item_id           BIGINT        NOT NULL REFERENCES catalog_items(id),
     quantity          NUMERIC(12,0) NOT NULL CHECK (quantity > 0),
-    fixed_unit_price  NUMERIC(18,6) CHECK (fixed_unit_price >= 0),
+    fixed_unit_price  NUMERIC(15, 3) CHECK (fixed_unit_price >= 0),
     PRIMARY KEY (order_id, item_id)
 );
 
@@ -216,7 +229,7 @@ CREATE TABLE IF NOT EXISTS sales_prices (
     buyer_id    BIGINT REFERENCES counterparties(id),
     item_id     BIGINT         NOT NULL REFERENCES catalog_items(id),
     valid_from  DATE           NOT NULL,
-    unit_price  NUMERIC(18, 6) NOT NULL CHECK (unit_price >= 0),
+    unit_price  NUMERIC(15, 3) NOT NULL CHECK (unit_price >= 0),
     UNIQUE NULLS NOT DISTINCT (buyer_id, item_id, valid_from)
 );
 
@@ -244,10 +257,10 @@ CREATE TABLE IF NOT EXISTS roasting_tasks (
     id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     green_lot_id       BIGINT        NOT NULL REFERENCES stock_lots(id),
     roast_degree_id    BIGINT        NOT NULL REFERENCES roast_degrees(id),
-    loss_percent       NUMERIC(8,6)  NOT NULL CHECK (loss_percent >= 0 AND loss_percent < 100),
-    planned_green_kg   NUMERIC(18,6) NOT NULL CHECK (planned_green_kg > 0),
-    actual_green_kg    NUMERIC(18,6) CHECK (actual_green_kg > 0),
-    actual_roasted_kg  NUMERIC(18,6) CHECK (actual_roasted_kg > 0),
+    loss_percent       NUMERIC(5, 3)  NOT NULL CHECK (loss_percent >= 0 AND loss_percent < 100),
+    planned_green_kg   NUMERIC(15, 3) NOT NULL CHECK (planned_green_kg > 0),
+    actual_green_kg    NUMERIC(15, 3) CHECK (actual_green_kg > 0),
+    actual_roasted_kg  NUMERIC(15, 3) CHECK (actual_roasted_kg > 0),
     status             VARCHAR(30)   NOT NULL DEFAULT 'CREATED' CHECK (status IN ('CREATED', 'COMPLETED')),
     output_lot_id      BIGINT        REFERENCES stock_lots(id),
     CHECK (actual_roasted_kg IS NULL OR (actual_green_kg IS NOT NULL AND actual_roasted_kg <= actual_green_kg))
@@ -265,10 +278,43 @@ CREATE TABLE IF NOT EXISTS packaging_tasks (
 CREATE TABLE IF NOT EXISTS packaging_task_requirements (
     task_id        BIGINT         NOT NULL REFERENCES packaging_tasks(id) ON DELETE CASCADE,
     item_id        BIGINT         NOT NULL REFERENCES catalog_items(id),
-    quantity       NUMERIC(18,6)  NOT NULL CHECK (quantity > 0),
+    quantity       NUMERIC(15, 3)  NOT NULL CHECK (quantity > 0),
     PRIMARY KEY (task_id, item_id)
 );
 
 ALTER TABLE stock_movements
     ADD COLUMN IF NOT EXISTS roasting_task_id BIGINT REFERENCES roasting_tasks(id),
     ADD COLUMN IF NOT EXISTS packaging_task_id BIGINT REFERENCES packaging_tasks(id);
+
+-- Для существующих колонок проверка сохраняет типы представлений и права доступа.
+DO '
+DECLARE
+    decimal_column record;
+    constraint_name text;
+BEGIN
+    FOR decimal_column IN
+        SELECT table_schema, table_name, column_name
+        FROM information_schema.columns
+        WHERE table_schema = current_schema()
+          AND numeric_scale = 6
+          AND table_name IN (
+              ''roast_degrees'', ''roasting_tasks'', ''packaging_specifications'',
+              ''packaging_spec_materials'', ''packaging_task_requirements'',
+              ''purchase_order_lines'', ''purchase_prices'', ''purchase_receipt_lines'',
+              ''stock_movements'', ''stock_reservations'', ''sales_order_lines'', ''sales_prices''
+          )
+    LOOP
+        constraint_name := decimal_column.column_name || ''_three_decimal_places_check'';
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint
+            WHERE conrelid = format(''%I.%I'', decimal_column.table_schema, decimal_column.table_name)::regclass
+              AND conname = constraint_name
+        ) THEN
+            EXECUTE format(
+                ''ALTER TABLE %I.%I ADD CONSTRAINT %I CHECK (%I = trunc(%I, 3))'',
+                decimal_column.table_schema, decimal_column.table_name, constraint_name,
+                decimal_column.column_name, decimal_column.column_name
+            );
+        END IF;
+    END LOOP;
+END';

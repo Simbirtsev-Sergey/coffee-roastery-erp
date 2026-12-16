@@ -7,6 +7,7 @@ import {
     type CompletePackagingTask, type NewPackagingTask, type PackagingDetails, type PackagingRequirement,
     type PackagingTask, type ProductionLot,
 } from '../api/production'
+import { DECIMAL_STEP, decimalPlacesRule, positiveDecimalRule } from '../forms/decimalInput'
 
 interface Props {
     tasks: PackagingTask[]
@@ -138,8 +139,8 @@ export default function PackagingTasksCard({ tasks, lots, specifications, reload
                                                        style={{ flex: '1 1 270px' }}>
                                                 <Select options={lotOptions} />
                                             </Form.Item>
-                                            <Form.Item name={[name, 'quantity']} label="Количество из партии" rules={[{ required: true }]}>
-                                                <InputNumber stringMode min="0.000001" precision={6} style={{ width: '100%' }} />
+                                            <Form.Item name={[name, 'quantity']} label="Количество из партии" rules={[{ required: true }, decimalPlacesRule, positiveDecimalRule]}>
+                                                <InputNumber stringMode min="0" step={DECIMAL_STEP} style={{ width: '100%' }} />
                                             </Form.Item>
                                             {fields.length > 1 && <Form.Item><Button onClick={() => remove(name)}>Убрать</Button></Form.Item>}
                                         </Flex>

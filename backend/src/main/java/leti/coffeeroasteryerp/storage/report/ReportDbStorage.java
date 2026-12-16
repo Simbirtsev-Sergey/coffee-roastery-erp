@@ -49,7 +49,7 @@ public class ReportDbStorage implements ReportStorage {
                        (w.posted_at AT TIME ZONE 'Europe/Moscow')::date AS operation_date,
                        c.name AS counterparty_name, i.id AS item_id, i.name AS item_name, i.unit,
                        trim_scale(sum(l.quantity)) AS quantity, trim_scale(p.fixed_unit_price) AS unit_price,
-                       trim_scale(sum(l.quantity) * p.fixed_unit_price) AS amount
+                       trim_scale(round(sum(l.quantity) * p.fixed_unit_price, 3)) AS amount
                 FROM purchase_receipts r
                 JOIN warehouse_operations w ON w.id = r.operation_id AND w.kind = 'PURCHASE_RECEIPT'
                 JOIN purchase_orders o ON o.id = r.order_id

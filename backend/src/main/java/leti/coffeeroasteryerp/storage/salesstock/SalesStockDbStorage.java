@@ -1,5 +1,7 @@
 package leti.coffeeroasteryerp.storage.salesstock;
 
+import leti.coffeeroasteryerp.dto.sales.ReservedLot;
+import leti.coffeeroasteryerp.dto.sales.SalesLot;
 import leti.coffeeroasteryerp.dto.sales.SalesOrderDto;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -17,7 +19,7 @@ public class SalesStockDbStorage implements SalesStockStorage {
     }
 
     @Override
-    public List<Lot> lockEligibleLots(final long orderId, final LocalDate date) {
+    public List<SalesLot> lockEligibleLots(final long orderId, final LocalDate date) {
         return jdbc.query("""
                 SELECT l.id, l.item_id, l.expires_on
                 FROM stock_lots l JOIN sales_order_lines ol ON ol.item_id = l.item_id
@@ -26,7 +28,7 @@ public class SalesStockDbStorage implements SalesStockStorage {
                     WHERE b.lot_id = l.id AND b.location = 'FINISHED_GOODS_WAREHOUSE' AND b.quantity > 0
                 )
                 ORDER BY l.id FOR UPDATE OF l
-                """, (row, index) -> new Lot(row.getLong("id"), row.getLong("item_id"),
+                """, (row, index) -> new SalesLot(row.getLong("id"), row.getLong("item_id"),
                 row.getObject("expires_on", LocalDate.class)), orderId, date);
     }
 

@@ -40,7 +40,7 @@ const fullNameRules: FormItemProps['rules'] = [
 const emailRules: FormItemProps['rules'] = [
     { required: true, message: 'Введите email' },
     { type: 'email', message: 'Некорректный email' },
-    { max: 150, message: 'Не длиннее 150 символов' },
+    { max: 254, message: 'Не длиннее 254 символов' },
 ]
 const roleRules: FormItemProps['rules'] = [{ required: true, message: 'Выберите роль' }]
 

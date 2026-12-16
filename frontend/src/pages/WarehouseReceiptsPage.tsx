@@ -3,6 +3,7 @@ import { Alert, App, Button, Card, Flex, Form, Input, InputNumber, Modal, Select
 import { getErrorMessage } from '../api/errors'
 import type { PurchaseOrder, PurchaseOrderDetails, PurchaseOrderLine, PurchaseOrderPage } from '../api/procurement'
 import { getReceiptOrder, getReceiptOrders, postPurchaseReceipt, type PurchaseReceiptLine } from '../api/warehouse'
+import { DECIMAL_STEP, decimalPlacesRule, positiveDecimalRule } from '../forms/decimalInput'
 
 interface ReceiptForm { lines: PurchaseReceiptLine[] }
 
@@ -118,8 +119,8 @@ export default function WarehouseReceiptsPage() {
                                                 <Input style={{ width: 140 }} />
                                             </Form.Item>
                                             <Form.Item name={[name, 'quantity']} label="Количество"
-                                                       rules={[{ required: true, message: 'Укажите количество' }]}>
-                                                <InputNumber<string> stringMode min="0.000001" style={{ width: 125 }} />
+                                                       rules={[{ required: true, message: 'Укажите количество' }, decimalPlacesRule, positiveDecimalRule]}>
+                                                <InputNumber<string> stringMode min="0" step={DECIMAL_STEP} style={{ width: 125 }} />
                                             </Form.Item>
                                             <Form.Item name={[name, 'expiresOn']} label="Годен до"><Input type="date" /></Form.Item>
                                             {fields.length > 1 && <Form.Item><Button onClick={() => remove(name)}>Убрать</Button></Form.Item>}

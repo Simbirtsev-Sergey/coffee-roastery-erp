@@ -1,6 +1,6 @@
 package leti.coffeeroasteryerp.storage.refresh;
 
-import leti.coffeeroasteryerp.model.RefreshSession;
+import leti.coffeeroasteryerp.dto.auth.RefreshSession;
 import leti.coffeeroasteryerp.storage.BaseStorage;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;

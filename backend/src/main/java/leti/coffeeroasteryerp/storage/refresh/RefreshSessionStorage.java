@@ -1,6 +1,6 @@
 package leti.coffeeroasteryerp.storage.refresh;
 
-import leti.coffeeroasteryerp.model.RefreshSession;
+import leti.coffeeroasteryerp.dto.auth.RefreshSession;
 
 import java.time.Instant;
 import java.util.Optional;

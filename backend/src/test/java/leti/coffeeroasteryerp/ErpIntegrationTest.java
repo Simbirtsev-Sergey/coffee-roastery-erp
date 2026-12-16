@@ -128,6 +128,32 @@ class ErpIntegrationTest {
     @Nested
     class PurchasesAndWarehouse {
         @Test
+        void purchaseTotalsSumAmountsRoundedToThreeDecimalPlaces() throws Exception {
+            purchasePrice("1.5");
+            long order = purchaseOrder(
+                    new PurchaseOrderRequest.Line(green, decimal("1.001")),
+                    new PurchaseOrderRequest.Line(bags, decimal("1.001")));
+
+            var beforePricing = purchases.getOrder(order);
+            assertThat(beforePricing.order().totalAmount()).isNull();
+            assertThat(beforePricing.lines()).extracting(PurchaseOrderDto.Line::receivedQuantity).containsExactly("0", "0");
+
+            purchasePrices.save(new PurchasePriceRequest(supplier, bags, VALID_FROM, decimal("1.5")));
+            var details = purchases.getOrder(order);
+            assertThat(details.lines()).extracting(PurchaseOrderDto.Line::amount).containsExactly("1.502", "1.502");
+            assertThat(details.order().totalAmount()).isEqualTo("3.004");
+
+            purchases.sendOrder(order);
+            receive(order, receiptLine("G", "1.001"),
+                    new WarehouseRequests.ReceiptLine(bags, "P", null, decimal("1.001")));
+
+            var report = reports.getPurchases(TODAY, TODAY);
+            assertThat(report.lines()).extracting(TradeReport.Line::amount)
+                    .containsExactly(decimal("1.502"), decimal("1.502"));
+            assertThat(report.totalAmount()).isEqualTo("3.004");
+        }
+
+        @Test
         void sendingPurchaseOrderFreezesPrice() throws Exception {
             purchasePrice("1000");
             long order = purchaseOrder(new PurchaseOrderRequest.Line(green, decimal("20")));
@@ -268,13 +294,13 @@ class ErpIntegrationTest {
         void roastingTaskKeepsOriginalLossAndPlannedWeight() throws BadRequestException {
             long lot = productionLot(green, "G", "10");
             long degree = roastDegree();
-            long task = roastingTask(lot, degree);
+            long task = production.createRoastingTask(new RoastingTask.Create(lot, degree, decimal("1.001")));
 
             jdbc.update("UPDATE roast_degrees SET loss_percent = 20 WHERE id = ?", degree);
 
             var result = roast(task);
             assertThat(result.lossPercent()).isEqualTo("15");
-            assertThat(result.plannedRoastedKg()).isEqualTo("8.5");
+            assertThat(result.plannedRoastedKg()).isEqualTo("0.851");
         }
 
         @Test
@@ -291,6 +317,10 @@ class ErpIntegrationTest {
                                 .content("{\"actualGreenKg\":%d,\"actualRoastedKg\":%d}".formatted(mass[0], mass[1])))
                         .andExpect(status().isBadRequest());
             }
+            mvc.perform(put("/api/production/roasting-tasks/{id}/actual-mass", task)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"actualGreenKg\":10,\"actualRoastedKg\":8.0001}"))
+                    .andExpect(status().isBadRequest());
 
             var result = roast(task);
             assertThat(result.actualGreenKg()).isEqualTo("10");

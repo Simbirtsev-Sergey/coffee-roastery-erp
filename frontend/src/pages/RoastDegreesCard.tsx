@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Alert, App, Button, Card, Flex, Form, Input, InputNumber, Popconfirm, Space, Table } from 'antd'
 import { deleteRoastDegree, getRoastDegrees, saveRoastDegree, type RoastDegree, type RoastDegreeRequest } from '../api/catalogs'
 import { getErrorMessage } from '../api/errors'
+import { DECIMAL_STEP, decimalPlacesRule, lossPercentRule } from '../forms/decimalInput'
 
 export default function RoastDegreesCard() {
     const [form] = Form.useForm<RoastDegreeRequest>()
@@ -51,8 +52,8 @@ export default function RoastDegreesCard() {
                     <Form.Item name="name" label="Наименование" rules={[{ required: true, whitespace: true, max: 150 }]}>
                         <Input />
                     </Form.Item>
-                    <Form.Item name="lossPercent" label="Норматив ужарки, %" rules={[{ required: true }]}>
-                        <InputNumber<string> stringMode min="0" max="99.999999" />
+                    <Form.Item name="lossPercent" label="Норматив ужарки, %" rules={[{ required: true }, decimalPlacesRule, lossPercentRule]}>
+                        <InputNumber<string> stringMode min="0" step={DECIMAL_STEP} />
                     </Form.Item>
                     <Form.Item><Space wrap>
                         <Button type="primary" htmlType="submit" loading={saving}>{editing === null ? 'Добавить степень' : 'Сохранить степень'}</Button>

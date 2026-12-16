@@ -1,13 +1,14 @@
 package leti.coffeeroasteryerp.storage.catalog;
 
-import leti.coffeeroasteryerp.model.Catalog;
+import leti.coffeeroasteryerp.dto.catalog.Catalog;
+import leti.coffeeroasteryerp.dto.catalog.Item;
 
 import java.util.List;
 
 public interface CatalogStorage {
     Catalog findAll();
 
-    List<Catalog.Item> findItems();
+    List<Item> findItems();
 
     Catalog findPurchaseOptions();
 
@@ -15,13 +16,13 @@ public interface CatalogStorage {
 
     void createCounterparty(String name, Catalog.PartyType partyType, Catalog.CounterpartyKind kind);
 
-    void updateCounterparty(long id, String name, Catalog.PartyType partyType, Catalog.CounterpartyKind kind);
+    void updateCounterparty(Long id, String name, Catalog.PartyType partyType, Catalog.CounterpartyKind kind);
 
-    void deleteCounterparty(long id);
+    void deleteCounterparty(Long id);
 
     void createItem(String name, Catalog.ItemCategory category, String unit);
 
-    void updateItem(long id, String name, Catalog.ItemCategory category, String unit);
+    void updateItem(Long id, String name, Catalog.ItemCategory category, String unit);
 
-    void deleteItem(long id);
+    void deleteItem(Long id);
 }

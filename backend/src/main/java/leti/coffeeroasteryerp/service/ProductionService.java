@@ -1,13 +1,15 @@
 package leti.coffeeroasteryerp.service;
 
+import leti.coffeeroasteryerp.dto.catalog.Catalog.ItemCategory;
 import leti.coffeeroasteryerp.dto.production.PackagingTask;
 import leti.coffeeroasteryerp.dto.production.ProductionLot;
+import leti.coffeeroasteryerp.dto.production.RoastingState;
 import leti.coffeeroasteryerp.dto.production.RoastingTask;
+import leti.coffeeroasteryerp.dto.warehouse.WarehouseLot;
 import leti.coffeeroasteryerp.exception.ConflictException;
 import leti.coffeeroasteryerp.exception.NotFoundException;
-import leti.coffeeroasteryerp.model.Catalog.ItemCategory;
-import leti.coffeeroasteryerp.storage.warehouseoperation.WarehouseOperationStorage;
 import leti.coffeeroasteryerp.storage.production.ProductionStorage;
+import leti.coffeeroasteryerp.storage.warehouseoperation.WarehouseOperationStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -164,16 +166,16 @@ public class ProductionService {
                 request.actualPacks());
     }
 
-    private ProductionStorage.RoastingState lockRoastingTask(final long id) {
+    private RoastingState lockRoastingTask(final long id) {
         return productionStorage.findRoastingTaskForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Задание на обжарку не найдено"));
     }
 
-    private WarehouseOperationStorage.Lot lockLot(final long id) {
+    private WarehouseLot lockLot(final long id) {
         return stock.findLotForUpdate(id).orElseThrow(() -> new NotFoundException("Партия с ID " + id + " не найдена"));
     }
 
-    private void requireAvailable(final long lotId, final WarehouseOperationStorage.Lot lot, final BigDecimal quantity) {
+    private void requireAvailable(final long lotId, final WarehouseLot lot, final BigDecimal quantity) {
         var balance = stock.findBalance(lotId, PRODUCTION);
         BigDecimal available = balance.available().min(balance.physical());
         if (quantity.compareTo(available) > 0) {

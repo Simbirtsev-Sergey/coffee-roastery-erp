@@ -1,4 +1,4 @@
-package leti.coffeeroasteryerp.model;
+package leti.coffeeroasteryerp.dto.auth;
 
 import java.time.Instant;
 

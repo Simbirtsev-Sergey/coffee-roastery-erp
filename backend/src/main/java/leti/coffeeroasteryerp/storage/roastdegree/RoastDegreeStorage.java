@@ -9,5 +9,5 @@ public interface RoastDegreeStorage {
 
     void save(Long id, RoastDegree.Request request);
 
-    void delete(long id);
+    void delete(Long id);
 }

@@ -1,7 +1,8 @@
 package leti.coffeeroasteryerp.storage.warehouseoperation;
 
+import leti.coffeeroasteryerp.dto.warehouse.StockBalance;
+import leti.coffeeroasteryerp.dto.warehouse.WarehouseLot;
 import leti.coffeeroasteryerp.enums.StockLocation;
-import leti.coffeeroasteryerp.model.Catalog;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -17,17 +18,13 @@ public interface WarehouseOperationStorage {
 
     void insertReceiptLine(final long receiptId, final long orderId, final long itemId, final long lotId, final BigDecimal quantity);
 
-    Optional<Lot> findLotForUpdate(final long lotId);
+    Optional<WarehouseLot> findLotForUpdate(final long lotId);
 
-    Balance findBalance(final long lotId, final StockLocation location);
+    StockBalance findBalance(final long lotId, final StockLocation location);
 
     boolean hasFinishedGoodsReceipt(final long lotId);
 
     void addMovement(final UUID operationId, final long lotId, final StockLocation location, final BigDecimal quantity);
 
     enum Kind { PURCHASE_RECEIPT, PRODUCTION_TRANSFER, FINISHED_GOODS_RECEIPT }
-
-    record Lot(String number, String origin, Catalog.ItemCategory category, long itemId, String unit) {}
-
-    record Balance(BigDecimal physical, BigDecimal available) {}
 }

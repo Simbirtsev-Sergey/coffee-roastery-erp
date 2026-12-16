@@ -1,6 +1,8 @@
 package leti.coffeeroasteryerp.storage.purchaseorder;
 
+import leti.coffeeroasteryerp.dto.procurement.ApplicablePrice;
 import leti.coffeeroasteryerp.dto.procurement.PurchaseOrderDto;
+import leti.coffeeroasteryerp.dto.procurement.PurchaseOrderState;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -24,7 +26,7 @@ public interface PurchaseOrderStorage {
 
     List<PurchaseOrderDto.Line> findLines(final long orderId);
 
-    Optional<OrderState> findStateForUpdate(final long orderId);
+    Optional<PurchaseOrderState> findStateForUpdate(final long orderId);
 
     List<ApplicablePrice> findApplicablePrices(final long orderId);
 
@@ -37,8 +39,4 @@ public interface PurchaseOrderStorage {
     boolean updateHeader(final long orderId, final long supplierId, final LocalDate plannedDeliveryDate);
 
     void deleteLines(final long orderId);
-
-    record OrderState(String status, LocalDate plannedDeliveryDate) {}
-
-    record ApplicablePrice(long itemId, String itemName, BigDecimal unitPrice) {}
 }

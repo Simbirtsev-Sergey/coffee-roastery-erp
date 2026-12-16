@@ -5,6 +5,7 @@ import {
     type Catalog, type PackagingSpecification, type PackagingSpecificationRequest,
 } from '../api/catalogs'
 import { getErrorMessage } from '../api/errors'
+import { DECIMAL_STEP, decimalPlacesRule, positiveDecimalRule } from '../forms/decimalInput'
 
 export default function PackagingSpecificationsCard({ catalog }: { catalog: Catalog | null }) {
     const [form] = Form.useForm<PackagingSpecificationRequest>()
@@ -67,8 +68,8 @@ export default function PackagingSpecificationsCard({ catalog }: { catalog: Cata
                     <Form.Item name="roastedCoffeeId" label="Обжаренный кофе" rules={[{ required: true }]}>
                         <Select options={coffees} style={{ width: 220 }} showSearch optionFilterProp="label" />
                     </Form.Item>
-                    <Form.Item name="netWeightKg" label="Масса нетто упаковки, кг" rules={[{ required: true }]}>
-                        <InputNumber<string> stringMode min="0.000001" style={{ width: 175 }} />
+                    <Form.Item name="netWeightKg" label="Масса нетто упаковки, кг" rules={[{ required: true }, decimalPlacesRule, positiveDecimalRule]}>
+                        <InputNumber<string> stringMode min="0" step={DECIMAL_STEP} style={{ width: 175 }} />
                     </Form.Item>
                 </Flex>
                 <Form.List name="materials">
@@ -79,8 +80,8 @@ export default function PackagingSpecificationsCard({ catalog }: { catalog: Cata
                                     <Form.Item name={[name, 'itemId']} label="Упаковочный материал" rules={[{ required: true }]}>
                                         <Select options={materialOptions} style={{ width: 255 }} showSearch optionFilterProp="label" />
                                     </Form.Item>
-                                    <Form.Item name={[name, 'quantity']} label="Расход на упаковку" rules={[{ required: true }]}>
-                                        <InputNumber<string> stringMode min="0.000001" style={{ width: 150 }} />
+                                    <Form.Item name={[name, 'quantity']} label="Расход на упаковку" rules={[{ required: true }, decimalPlacesRule, positiveDecimalRule]}>
+                                        <InputNumber<string> stringMode min="0" step={DECIMAL_STEP} style={{ width: 150 }} />
                                     </Form.Item>
                                     {fields.length > 1 && <Form.Item><Button onClick={() => remove(name)}>Убрать</Button></Form.Item>}
                                 </Flex>

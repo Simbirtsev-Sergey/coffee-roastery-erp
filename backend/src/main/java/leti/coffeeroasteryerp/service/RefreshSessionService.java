@@ -1,6 +1,7 @@
 package leti.coffeeroasteryerp.service;
 
-import leti.coffeeroasteryerp.model.RefreshSession;
+import leti.coffeeroasteryerp.dto.auth.IssuedRefreshToken;
+import leti.coffeeroasteryerp.dto.auth.RefreshSession;
 import leti.coffeeroasteryerp.storage.refresh.RefreshSessionStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -88,14 +89,6 @@ public class RefreshSessionService {
             return HexFormat.of().formatHex(hash);
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("SHA-256 недоступен", exception);
-        }
-    }
-
-    public record IssuedRefreshToken(String token, Instant expiresAt) {
-
-        @Override
-        public String toString() {
-            return "IssuedRefreshToken[expiresAt=" + expiresAt + "]";
         }
     }
 }

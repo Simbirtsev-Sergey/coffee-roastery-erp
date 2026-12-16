@@ -12,14 +12,14 @@ public record RoastingTask(long id, long greenLotId, String greenLotNumber, Stri
     public record Create(
             @NotNull(message = "Выберите партию зелёного кофе") @Positive Long greenLotId,
             @NotNull(message = "Выберите степень обжарки") @Positive Long roastDegreeId,
-            @NotNull(message = "Укажите плановую массу") @Positive @Digits(integer = 12, fraction = 6)
+            @NotNull(message = "Укажите плановую массу") @Positive @Digits(integer = 12, fraction = 3)
             BigDecimal plannedGreenKg
     ) {}
 
     public record ActualMass(
-            @Positive(message = "Масса до обжарки должна быть положительной") @Digits(integer = 12, fraction = 6)
+            @Positive(message = "Масса до обжарки должна быть положительной") @Digits(integer = 12, fraction = 3)
             BigDecimal actualGreenKg,
-            @Positive(message = "Масса после обжарки должна быть положительной") @Digits(integer = 12, fraction = 6)
+            @Positive(message = "Масса после обжарки должна быть положительной") @Digits(integer = 12, fraction = 3)
             BigDecimal actualRoastedKg
     ) {}
 

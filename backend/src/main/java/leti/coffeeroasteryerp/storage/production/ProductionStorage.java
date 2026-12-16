@@ -1,9 +1,12 @@
 package leti.coffeeroasteryerp.storage.production;
 
+import leti.coffeeroasteryerp.dto.catalog.Item;
+import leti.coffeeroasteryerp.dto.production.PackagingSpecificationReference;
+import leti.coffeeroasteryerp.dto.production.PackagingState;
 import leti.coffeeroasteryerp.dto.production.PackagingTask;
 import leti.coffeeroasteryerp.dto.production.ProductionLot;
+import leti.coffeeroasteryerp.dto.production.RoastingState;
 import leti.coffeeroasteryerp.dto.production.RoastingTask;
-import leti.coffeeroasteryerp.model.Catalog;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -13,7 +16,7 @@ import java.util.Optional;
 public interface ProductionStorage {
     List<ProductionLot> findLots();
 
-    Optional<Catalog.Item> findRoastedItemForShare(long itemId);
+    Optional<Item> findRoastedItemForShare(long itemId);
 
     List<RoastingTask> findRoastingTasks();
 
@@ -37,7 +40,7 @@ public interface ProductionStorage {
 
     Optional<PackagingState> findPackagingTaskForUpdate(long id);
 
-    Optional<Specification> findSpecificationForShare(long finishedItemId);
+    Optional<PackagingSpecificationReference> findSpecificationForShare(long finishedItemId);
 
     long createPackagingTask(PackagingTask.Create request, long specificationId);
 
@@ -48,10 +51,4 @@ public interface ProductionStorage {
     void completePackagingTask(long id, long outputLotId, long actualPacks);
 
     long createLot(long itemId, String lotNumber, LocalDate expiresOn, String origin);
-
-    record RoastingState(long greenLotId, BigDecimal actualGreenKg, BigDecimal actualRoastedKg, String status) {}
-
-    record PackagingState(long finishedItemId, String status) {}
-
-    record Specification(long id, String coffeeUnit) {}
 }

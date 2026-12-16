@@ -1,9 +1,13 @@
 package leti.coffeeroasteryerp.storage.production;
 
+import leti.coffeeroasteryerp.dto.catalog.Catalog;
+import leti.coffeeroasteryerp.dto.catalog.Item;
+import leti.coffeeroasteryerp.dto.production.PackagingSpecificationReference;
+import leti.coffeeroasteryerp.dto.production.PackagingState;
 import leti.coffeeroasteryerp.dto.production.PackagingTask;
 import leti.coffeeroasteryerp.dto.production.ProductionLot;
+import leti.coffeeroasteryerp.dto.production.RoastingState;
 import leti.coffeeroasteryerp.dto.production.RoastingTask;
-import leti.coffeeroasteryerp.model.Catalog;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -51,11 +55,11 @@ public class ProductionDbStorage implements ProductionStorage {
     }
 
     @Override
-    public Optional<Catalog.Item> findRoastedItemForShare(final long itemId) {
+    public Optional<Item> findRoastedItemForShare(final long itemId) {
         return jdbc.query("""
                 SELECT id, name, category, unit FROM catalog_items
                 WHERE id = ? AND category = 'ROASTED_COFFEE' FOR SHARE
-                """, (row, index) -> new Catalog.Item(row.getLong("id"), row.getString("name"),
+                """, (row, index) -> new Item(row.getLong("id"), row.getString("name"),
                 Catalog.ItemCategory.valueOf(row.getString("category")), row.getString("unit")), itemId)
                 .stream().findFirst();
     }
@@ -74,8 +78,8 @@ public class ProductionDbStorage implements ProductionStorage {
         return jdbc.query("""
                 SELECT t.*, g.lot_number AS green_number, i.name AS green_name, d.name AS degree_name,
                        o.lot_number AS output_number,
-                       planned_green_kg * (1 - t.loss_percent * 0.01) AS planned_roasted_kg,
-                       round((actual_green_kg - actual_roasted_kg) * 100 / actual_green_kg, 6) AS actual_loss_percent
+                       round(planned_green_kg * (1 - t.loss_percent * 0.01), 3) AS planned_roasted_kg,
+                       round((actual_green_kg - actual_roasted_kg) * 100 / actual_green_kg, 3) AS actual_loss_percent
                 FROM roasting_tasks t JOIN stock_lots g ON g.id = t.green_lot_id
                 JOIN catalog_items i ON i.id = g.item_id JOIN roast_degrees d ON d.id = t.roast_degree_id
                 LEFT JOIN stock_lots o ON o.id = t.output_lot_id
@@ -149,11 +153,11 @@ public class ProductionDbStorage implements ProductionStorage {
     }
 
     @Override
-    public Optional<Specification> findSpecificationForShare(final long finishedItemId) {
+    public Optional<PackagingSpecificationReference> findSpecificationForShare(final long finishedItemId) {
         return jdbc.query("""
                 SELECT s.id, i.unit FROM packaging_specifications s JOIN catalog_items i ON i.id = s.roasted_coffee_id
                 WHERE s.finished_item_id = ? FOR SHARE OF s
-                """, (row, index) -> new Specification(row.getLong("id"), row.getString("unit")), finishedItemId)
+                """, (row, index) -> new PackagingSpecificationReference(row.getLong("id"), row.getString("unit")), finishedItemId)
                 .stream().findFirst();
     }
 

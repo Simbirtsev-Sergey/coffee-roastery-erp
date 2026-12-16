@@ -9,13 +9,13 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
-public record RoastDegree(long id, String name, String lossPercent) {
+public record RoastDegree(Long id, String name, String lossPercent) {
     public record Request(
             @NotBlank(message = "Введите наименование степени обжарки") @Size(max = 150) String name,
             @NotNull(message = "Укажите норматив ужарки")
             @PositiveOrZero(message = "Норматив ужарки не может быть отрицательным")
             @DecimalMax(value = "100", inclusive = false, message = "Норматив ужарки должен быть меньше 100%")
-            @Digits(integer = 2, fraction = 6, message = "Допустимо до 6 знаков после запятой")
+            @Digits(integer = 2, fraction = 3, message = "Допустимо до 3 знаков после запятой")
             BigDecimal lossPercent
     ) {}
 }

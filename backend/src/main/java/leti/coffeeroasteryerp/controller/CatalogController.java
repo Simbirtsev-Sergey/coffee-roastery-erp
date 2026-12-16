@@ -1,26 +1,22 @@
 package leti.coffeeroasteryerp.controller;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+import leti.coffeeroasteryerp.dto.catalog.Catalog;
+import leti.coffeeroasteryerp.dto.catalog.NewCounterparty;
+import leti.coffeeroasteryerp.dto.catalog.NewItem;
 import leti.coffeeroasteryerp.dto.procurement.PurchasePriceDto;
 import leti.coffeeroasteryerp.dto.procurement.PurchasePriceRequest;
 import leti.coffeeroasteryerp.dto.sales.SalesPrice;
 import leti.coffeeroasteryerp.enums.Role;
-import leti.coffeeroasteryerp.exception.NotFoundException;
-import leti.coffeeroasteryerp.model.Catalog;
 import leti.coffeeroasteryerp.service.CatalogService;
-import leti.coffeeroasteryerp.storage.purchaseprice.PurchasePriceStorage;
-import leti.coffeeroasteryerp.storage.salesprice.SalesPriceStorage;
 import org.apache.coyote.BadRequestException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -37,15 +33,10 @@ import java.util.List;
 @RequestMapping("/api/catalogs")
 public class CatalogController {
     private final CatalogService catalogService;
-    private final PurchasePriceStorage priceStorage;
-    private final SalesPriceStorage salesPriceStorage;
 
     @Autowired
-    public CatalogController(final CatalogService catalogService, final PurchasePriceStorage priceStorage,
-                             final SalesPriceStorage salesPriceStorage) {
+    public CatalogController(final CatalogService catalogService) {
         this.catalogService = catalogService;
-        this.priceStorage = priceStorage;
-        this.salesPriceStorage = salesPriceStorage;
     }
 
     @GetMapping
@@ -91,57 +82,37 @@ public class CatalogController {
 
     @GetMapping("/purchase-prices")
     public List<PurchasePriceDto> getPurchasePrices() {
-        return priceStorage.findAll();
+        return catalogService.getPurchasePrices();
     }
 
     @PutMapping("/purchase-prices")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void savePurchasePrice(@Valid @RequestBody final PurchasePriceRequest request) throws BadRequestException {
-        if (!priceStorage.save(request)) {
-            throw new BadRequestException("Выберите поставщика и позицию зелёного кофе либо упаковки");
-        }
+        catalogService.savePurchasePrice(request);
     }
 
     @DeleteMapping("/purchase-prices")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deletePurchasePrice(@RequestParam final long supplierId, @RequestParam final long itemId,
                                     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate validFrom) {
-        if (!priceStorage.delete(supplierId, itemId, validFrom)) {
-            throw new NotFoundException("Закупочная цена не найдена");
-        }
+        catalogService.deletePurchasePrice(supplierId, itemId, validFrom);
     }
 
     @GetMapping("/sales-prices")
     public List<SalesPrice> getSalesPrices() {
-        return salesPriceStorage.findAll();
+        return catalogService.getSalesPrices();
     }
 
     @PutMapping("/sales-prices")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void saveSalesPrice(@Valid @RequestBody final SalesPrice.Request request) throws BadRequestException {
-        if (!salesPriceStorage.save(request)) {
-            throw new BadRequestException("Выберите готовую продукцию и покупателя для индивидуальной цены");
-        }
+        catalogService.saveSalesPrice(request);
     }
 
     @DeleteMapping("/sales-prices")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteSalesPrice(@RequestParam(required = false) final Long buyerId, @RequestParam final long itemId,
                                  @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate validFrom) {
-        if (!salesPriceStorage.delete(buyerId, itemId, validFrom)) {
-            throw new NotFoundException("Продажная цена не найдена");
-        }
+        catalogService.deleteSalesPrice(buyerId, itemId, validFrom);
     }
-
-    public record NewCounterparty(
-            @NotBlank(message = "Введите наименование контрагента") @Size(max = 150) String name,
-            @NotNull(message = "Выберите тип лица") Catalog.PartyType partyType,
-            @NotNull(message = "Выберите вид контрагента") Catalog.CounterpartyKind kind
-    ) {}
-
-    public record NewItem(
-            @NotBlank(message = "Введите наименование позиции") @Size(max = 150) String name,
-            @NotNull(message = "Выберите категорию") Catalog.ItemCategory category,
-            @NotBlank(message = "Введите единицу измерения") @Size(max = 30) String unit
-    ) {}
 }

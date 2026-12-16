@@ -18,13 +18,13 @@ public record PackagingSpecification(long id, long finishedItemId, String finish
             @NotNull(message = "Выберите готовую продукцию") @Positive Long finishedItemId,
             @NotNull(message = "Выберите обжаренный кофе") @Positive Long roastedCoffeeId,
             @NotNull(message = "Укажите массу нетто") @Positive(message = "Масса нетто должна быть больше нуля")
-            @Digits(integer = 12, fraction = 6, message = "Допустимо до 6 знаков после запятой") BigDecimal netWeightKg,
+            @Digits(integer = 12, fraction = 3, message = "Допустимо до 3 знаков после запятой") BigDecimal netWeightKg,
             @NotEmpty(message = "Укажите хотя бы один упаковочный материал") List<@NotNull @Valid MaterialRequest> materials
     ) {}
 
     public record MaterialRequest(
             @NotNull(message = "Выберите упаковочный материал") @Positive Long itemId,
             @NotNull(message = "Укажите норму расхода") @Positive(message = "Норма расхода должна быть больше нуля")
-            @Digits(integer = 12, fraction = 6, message = "Допустимо до 6 знаков после запятой") BigDecimal quantity
+            @Digits(integer = 12, fraction = 3, message = "Допустимо до 3 знаков после запятой") BigDecimal quantity
     ) {}
 }

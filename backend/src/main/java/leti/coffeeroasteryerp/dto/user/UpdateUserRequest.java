@@ -13,7 +13,7 @@ public record UpdateUserRequest(
 
         @NotBlank(message = "Введите email")
         @Email(message = "Некорректный email")
-        @Size(max = 150, message = "Email не должен превышать 150 символов")
+        @Size(max = 254, message = "Email не должен превышать 254 символов")
         String email,
 
         @NotNull(message = "Выберите роль")

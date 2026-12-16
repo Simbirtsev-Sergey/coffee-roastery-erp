@@ -1,7 +1,7 @@
 package leti.coffeeroasteryerp.controller;
 
+import leti.coffeeroasteryerp.dto.auth.AuthSessionResult;
 import leti.coffeeroasteryerp.dto.auth.LoginResponse;
-import leti.coffeeroasteryerp.service.AuthService.AuthSessionResult;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;

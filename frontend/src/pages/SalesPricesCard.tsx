@@ -3,6 +3,7 @@ import { Alert, App, Button, Card, Flex, Form, Input, InputNumber, Popconfirm, S
 import type { Catalog } from '../api/catalogs'
 import { getErrorMessage } from '../api/errors'
 import { deleteSalesPrice, getSalesPrices, saveSalesPrice, type SalesPrice, type SalesPriceRequest } from '../api/sales'
+import { DECIMAL_STEP, decimalPlacesRule } from '../forms/decimalInput'
 
 export default function SalesPricesCard({ catalog }: { catalog: Catalog | null }) {
     const [form] = Form.useForm<SalesPriceRequest>()
@@ -67,8 +68,8 @@ export default function SalesPricesCard({ catalog }: { catalog: Catalog | null }
                     <Form.Item name="validFrom" label="Действует с" rules={[{ required: true }]}>
                         <Input type="date" disabled={editing !== null || saving || !items.length} />
                     </Form.Item>
-                    <Form.Item name="unitPrice" label="Цена за упаковку" rules={[{ required: true }]}>
-                        <InputNumber<string> stringMode min="0" style={{ width: 150 }} />
+                    <Form.Item name="unitPrice" label="Цена за упаковку" rules={[{ required: true }, decimalPlacesRule]}>
+                        <InputNumber<string> stringMode min="0" step={DECIMAL_STEP} style={{ width: 150 }} />
                     </Form.Item>
                     <Form.Item label=" "><Space wrap>
                         <Button type="primary" htmlType="submit" loading={saving}>Сохранить продажную цену</Button>

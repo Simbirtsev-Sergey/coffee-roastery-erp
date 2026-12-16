@@ -1,5 +1,6 @@
 package leti.coffeeroasteryerp.storage.salesorder;
 
+import leti.coffeeroasteryerp.dto.sales.PricedLine;
 import leti.coffeeroasteryerp.dto.sales.SalesOrderDto;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -14,12 +15,15 @@ import java.util.Optional;
 public class SalesOrderDbStorage implements SalesOrderStorage {
     private static final String SELECT_ORDERS = """
         SELECT o.id, o.buyer_id, c.name AS buyer_name, (o.created_at AT TIME ZONE 'Europe/Moscow')::date AS order_date,
-               o.status, totals.total_amount
-        FROM sales_orders o JOIN counterparties c ON c.id = o.buyer_id
-        CROSS JOIN LATERAL (
-            SELECT CASE WHEN count(*) = count(unit_price) THEN sum(quantity * unit_price) END AS total_amount
-            FROM sales_order_line_prices WHERE order_id = o.id
-        ) totals
+               o.status,
+               (
+                   SELECT sum(quantity * unit_price)
+                   FROM sales_order_line_prices
+                   WHERE order_id = o.id
+                   HAVING count(*) = count(unit_price)
+               ) AS total_amount
+        FROM sales_orders o
+        JOIN counterparties c ON c.id = o.buyer_id
         """;
 
     private static final RowMapper<SalesOrderDto> ORDER_MAPPER = (row, index) -> new SalesOrderDto(

@@ -1,11 +1,15 @@
 package leti.coffeeroasteryerp.service;
 
+import leti.coffeeroasteryerp.dto.catalog.Catalog;
+import leti.coffeeroasteryerp.dto.sales.PricedLine;
+import leti.coffeeroasteryerp.dto.sales.ReservedLot;
+import leti.coffeeroasteryerp.dto.sales.SalesLot;
 import leti.coffeeroasteryerp.dto.sales.SalesOrderDto;
 import leti.coffeeroasteryerp.dto.sales.SalesOrderRequest;
 import leti.coffeeroasteryerp.exception.ConflictException;
 import leti.coffeeroasteryerp.exception.NotFoundException;
+import leti.coffeeroasteryerp.storage.catalog.CatalogStorage;
 import leti.coffeeroasteryerp.storage.salesorder.SalesOrderStorage;
-import leti.coffeeroasteryerp.storage.salesorder.SalesOrderStorage.PricedLine;
 import leti.coffeeroasteryerp.storage.salesstock.SalesStockStorage;
 import leti.coffeeroasteryerp.storage.warehouseoperation.WarehouseOperationStorage;
 import lombok.extern.slf4j.Slf4j;
@@ -36,12 +40,18 @@ public class SalesOrderService {
     private final SalesOrderStorage orders;
     private final SalesStockStorage stock;
     private final WarehouseOperationStorage warehouse;
+    private final CatalogStorage catalogStorage;
 
     public SalesOrderService(final SalesOrderStorage orders, final SalesStockStorage stock,
-                             final WarehouseOperationStorage warehouse) {
+                             final WarehouseOperationStorage warehouse, final CatalogStorage catalogStorage) {
         this.orders = orders;
         this.stock = stock;
         this.warehouse = warehouse;
+        this.catalogStorage = catalogStorage;
+    }
+
+    public Catalog getOrderOptions() {
+        return catalogStorage.findSalesOptions();
     }
 
     @Transactional(rollbackFor = BadRequestException.class)
@@ -97,9 +107,9 @@ public class SalesOrderService {
             }
         }
 
-        Map<Long, List<SalesStockStorage.Lot>> lotsByItem = stock.lockEligibleLots(id, LocalDate.now(BUSINESS_ZONE)).stream()
-                .sorted(Comparator.comparing(SalesStockStorage.Lot::expiresOn).thenComparingLong(SalesStockStorage.Lot::id))
-                .collect(Collectors.groupingBy(SalesStockStorage.Lot::itemId));
+        Map<Long, List<SalesLot>> lotsByItem = stock.lockEligibleLots(id, LocalDate.now(BUSINESS_ZONE)).stream()
+                .sorted(Comparator.comparing(SalesLot::expiresOn).thenComparingLong(SalesLot::id))
+                .collect(Collectors.groupingBy(SalesLot::itemId));
         for (PricedLine line : lines) {
             reserveLine(id, line, lotsByItem.getOrDefault(line.itemId(), List.of()));
         }
@@ -134,10 +144,10 @@ public class SalesOrderService {
             throw new ConflictException("Отгрузить можно только подтверждённый заказ");
         }
 
-        List<SalesStockStorage.ReservedLot> reserved = stock.lockReservedLots(id);
+        List<ReservedLot> reserved = stock.lockReservedLots(id);
         verifyFullReservation(id, reserved);
         LocalDate shipmentDate = LocalDate.now(BUSINESS_ZONE);
-        for (SalesStockStorage.ReservedLot lot : reserved) {
+        for (ReservedLot lot : reserved) {
             if (lot.expiresOn() == null || lot.expiresOn().isBefore(shipmentDate)) {
                 log.warn("Отгрузка заказа №{} отклонена: партия №{} не годна на дату {}", id, lot.id(), shipmentDate);
                 throw new ConflictException("Партия «" + lot.number() + "» не годна на дату отгрузки");
@@ -147,7 +157,7 @@ public class SalesOrderService {
                 throw new ConflictException("Недостаточный остаток для отгрузки партии «" + lot.number() + "»");
             }
         }
-        for (SalesStockStorage.ReservedLot lot : reserved) {
+        for (ReservedLot lot : reserved) {
             stock.writeShipmentMovement(id, lot);
         }
         stock.release(id);
@@ -155,9 +165,9 @@ public class SalesOrderService {
         log.info("Заказ покупателя №{} отгружен, продукция списана по резерву", id);
     }
 
-    private void reserveLine(final long id, final PricedLine line, final List<SalesStockStorage.Lot> lots) {
+    private void reserveLine(final long id, final PricedLine line, final List<SalesLot> lots) {
         BigDecimal remaining = line.quantity();
-        for (SalesStockStorage.Lot lot : lots) {
+        for (SalesLot lot : lots) {
             BigDecimal available = warehouse.findBalance(lot.id(), FINISHED_GOODS_WAREHOUSE).available()
                     .setScale(0, RoundingMode.DOWN);
             if (available.signum() <= 0) {
@@ -176,10 +186,10 @@ public class SalesOrderService {
                 + remaining.toPlainString() + " уп.");
     }
 
-    private void verifyFullReservation(final long id, final List<SalesStockStorage.ReservedLot> reserved) {
+    private void verifyFullReservation(final long id, final List<ReservedLot> reserved) {
         Map<Long, BigDecimal> remaining = orders.findLines(id).stream()
                 .collect(Collectors.toMap(PricedLine::itemId, PricedLine::quantity));
-        for (SalesStockStorage.ReservedLot lot : reserved) {
+        for (ReservedLot lot : reserved) {
             BigDecimal quantity = remaining.get(lot.itemId());
             if (quantity == null || quantity.compareTo(lot.quantity()) < 0) {
                 throw new ConflictException("Резерв не соответствует позициям заказа");

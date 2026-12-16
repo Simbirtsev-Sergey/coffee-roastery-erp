@@ -1,8 +1,10 @@
 package leti.coffeeroasteryerp.storage.catalog;
 
+import leti.coffeeroasteryerp.dto.catalog.Catalog;
+import leti.coffeeroasteryerp.dto.catalog.Counterparty;
+import leti.coffeeroasteryerp.dto.catalog.Item;
 import leti.coffeeroasteryerp.exception.ConflictException;
 import leti.coffeeroasteryerp.exception.NotFoundException;
-import leti.coffeeroasteryerp.model.Catalog;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -35,7 +37,7 @@ public class CatalogDbStorage implements CatalogStorage {
     }
 
     @Override
-    public List<Catalog.Item> findItems() {
+    public List<Item> findItems() {
         return findItems(ITEMS);
     }
 
@@ -64,7 +66,7 @@ public class CatalogDbStorage implements CatalogStorage {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public void updateCounterparty(final long id, final String name, final Catalog.PartyType partyType,
+    public void updateCounterparty(final Long id, final String name, final Catalog.PartyType partyType,
                                    final Catalog.CounterpartyKind kind) {
         String oldKind = jdbc.queryForList("SELECT kind FROM counterparties WHERE id = ? FOR UPDATE", String.class, id)
                 .stream().findFirst().orElseThrow(() -> new NotFoundException("Контрагент не найден"));
@@ -76,7 +78,7 @@ public class CatalogDbStorage implements CatalogStorage {
     }
 
     @Override
-    public void deleteCounterparty(final long id) {
+    public void deleteCounterparty(final Long id) {
         try {
             if (jdbc.update("DELETE FROM counterparties WHERE id = ?", id) == 0) {
                 throw new NotFoundException("Контрагент не найден");
@@ -86,7 +88,7 @@ public class CatalogDbStorage implements CatalogStorage {
         }
     }
 
-    private boolean counterpartyIsUsed(final long id) {
+    private boolean counterpartyIsUsed(final Long id) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (
                     SELECT 1 FROM purchase_orders WHERE supplier_id = ?
@@ -104,8 +106,8 @@ public class CatalogDbStorage implements CatalogStorage {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public void updateItem(final long id, final String name, final Catalog.ItemCategory category, final String unit) {
-        Catalog.Item item = jdbc.query(ITEMS + " WHERE id = ? FOR UPDATE", (row, index) -> new Catalog.Item(
+    public void updateItem(final Long id, final String name, final Catalog.ItemCategory category, final String unit) {
+        Item item = jdbc.query(ITEMS + " WHERE id = ? FOR UPDATE", (row, index) -> new Item(
                 row.getLong("id"), row.getString("name"), Catalog.ItemCategory.valueOf(row.getString("category")),
                 row.getString("unit")
         ), id).stream().findFirst().orElseThrow(() -> new NotFoundException("Позиция номенклатуры не найдена"));
@@ -116,7 +118,7 @@ public class CatalogDbStorage implements CatalogStorage {
     }
 
     @Override
-    public void deleteItem(final long id) {
+    public void deleteItem(final Long id) {
         try {
             if (jdbc.update("DELETE FROM catalog_items WHERE id = ?", id) == 0) {
                 throw new NotFoundException("Позиция номенклатуры не найдена");
@@ -126,7 +128,7 @@ public class CatalogDbStorage implements CatalogStorage {
         }
     }
 
-    private boolean itemIsUsed(final long id) {
+    private boolean itemIsUsed(final Long id) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (
                     SELECT 1 FROM purchase_order_lines WHERE item_id = ?
@@ -142,15 +144,16 @@ public class CatalogDbStorage implements CatalogStorage {
                 """, Boolean.class, id, id, id, id, id, id, id, id, id, id));
     }
 
-    private List<Catalog.Counterparty> findCounterparties(final String query) {
-        return jdbc.query(query + " ORDER BY name, id", (row, index) -> new Catalog.Counterparty(
+    // Загружаем список контрагентов из базы
+    private List<Counterparty> findCounterparties(final String query) {
+        return jdbc.query(query + " ORDER BY name, id", (row, index) -> new Counterparty(
                 row.getLong("id"), row.getString("name"), Catalog.PartyType.valueOf(row.getString("party_type")),
                 Catalog.CounterpartyKind.valueOf(row.getString("kind"))
         ));
     }
 
-    private List<Catalog.Item> findItems(final String query) {
-        return jdbc.query(query + " ORDER BY name, id", (row, index) -> new Catalog.Item(
+    private List<Item> findItems(final String query) {
+        return jdbc.query(query + " ORDER BY name, id", (row, index) -> new Item(
                 row.getLong("id"), row.getString("name"), Catalog.ItemCategory.valueOf(row.getString("category")),
                 row.getString("unit")
         ));

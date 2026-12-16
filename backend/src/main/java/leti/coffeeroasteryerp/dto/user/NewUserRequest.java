@@ -28,8 +28,8 @@ public class NewUserRequest {
     @Email
     @NotBlank
     @Size(
-            max = 150,
-            message = "Email не должен превышать 150 символов"
+            max = 254,
+            message = "Email не должен превышать 254 символов"
     )
     String email;
     @NotNull

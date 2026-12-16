@@ -1,6 +1,6 @@
 package leti.coffeeroasteryerp.dto.warehouse;
 
-import leti.coffeeroasteryerp.model.Catalog;
+import leti.coffeeroasteryerp.dto.catalog.Catalog;
 
 import java.time.LocalDate;
 import java.util.List;

@@ -40,13 +40,13 @@ public class RoastDegreeController {
 
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void update(@PathVariable("id") final long id, @Valid @RequestBody final RoastDegree.Request request) {
+    public void update(@PathVariable("id") final Long id, @Valid @RequestBody final RoastDegree.Request request) {
         service.save(id, request);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable("id") final long id) {
+    public void delete(@PathVariable("id") final Long id) {
         service.delete(id);
     }
 }

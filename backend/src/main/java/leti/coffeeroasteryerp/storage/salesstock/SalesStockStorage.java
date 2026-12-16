@@ -1,5 +1,7 @@
 package leti.coffeeroasteryerp.storage.salesstock;
 
+import leti.coffeeroasteryerp.dto.sales.ReservedLot;
+import leti.coffeeroasteryerp.dto.sales.SalesLot;
 import leti.coffeeroasteryerp.dto.sales.SalesOrderDto;
 
 import java.math.BigDecimal;
@@ -7,7 +9,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface SalesStockStorage {
-    List<Lot> lockEligibleLots(final long orderId, final LocalDate date);
+    List<SalesLot> lockEligibleLots(final long orderId, final LocalDate date);
 
     void reserve(final long orderId, final long lotId, final BigDecimal quantity);
 
@@ -18,8 +20,4 @@ public interface SalesStockStorage {
     void release(final long orderId);
 
     void writeShipmentMovement(final long orderId, final ReservedLot lot);
-
-    record Lot(long id, long itemId, LocalDate expiresOn) {}
-
-    record ReservedLot(long id, long itemId, String number, LocalDate expiresOn, BigDecimal quantity) {}
 }

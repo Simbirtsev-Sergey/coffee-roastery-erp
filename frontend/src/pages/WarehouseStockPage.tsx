@@ -6,6 +6,7 @@ import {
     getStockBalances, postFinishedGoodsReceipt, postProductionTransfer, STOCK_LOCATION_LABELS,
     type StockBalance, type StockBalancePage, type StockLocation,
 } from '../api/warehouse'
+import { DECIMAL_STEP, decimalPlacesRule, positiveDecimalRule } from '../forms/decimalInput'
 
 const LOCATION_TABS = Object.entries(STOCK_LOCATION_LABELS).map(([key, label]) => ({ key, label }))
 
@@ -127,8 +128,8 @@ export default function WarehouseStockPage() {
                     {operation?.kind === 'transfer' && (
                         <Form.Item name="quantity" label={`Количество, ${operation.lot.unit}`}
                                    extra={`Доступно ${operation.lot.availableQuantity.replace('.', ',')} ${operation.lot.unit}`}
-                                   rules={[{ required: true, message: 'Укажите количество' }]}>
-                            <InputNumber<string> stringMode min="0.000001" />
+                                   rules={[{ required: true, message: 'Укажите количество' }, decimalPlacesRule, positiveDecimalRule]}>
+                            <InputNumber<string> stringMode min="0" step={DECIMAL_STEP} />
                         </Form.Item>
                     )}
                 </Form>

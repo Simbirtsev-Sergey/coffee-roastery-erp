@@ -13,6 +13,6 @@ public record PurchasePriceRequest(
         @NotNull(message = "Выберите позицию номенклатуры") @Positive Long itemId,
         @NotNull(message = "Укажите дату начала действия цены") LocalDate validFrom,
         @NotNull(message = "Укажите цену за единицу") @PositiveOrZero(message = "Цена не может быть отрицательной")
-        @Digits(integer = 12, fraction = 6, message = "Цена должна содержать до 12 цифр и до 6 знаков после запятой")
+        @Digits(integer = 12, fraction = 3, message = "Цена должна содержать до 12 цифр и до 3 знаков после запятой")
         BigDecimal unitPrice
 ) {}

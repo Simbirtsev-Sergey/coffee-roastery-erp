@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Alert, App, Button, Card, Flex, Form, Input, InputNumber, Popconfirm, Select, Space, Table } from 'antd'
 import { deletePurchasePrice, getPurchasePrices, savePurchasePrice, type Catalog, type PurchasePrice, type PurchasePriceRequest } from '../api/catalogs'
 import { getErrorMessage } from '../api/errors'
+import { DECIMAL_STEP, decimalPlacesRule } from '../forms/decimalInput'
 
 export default function PurchasePricesCard({ catalog }: { catalog: Catalog | null }) {
     const [form] = Form.useForm<PurchasePriceRequest>()
@@ -66,8 +67,8 @@ export default function PurchasePricesCard({ catalog }: { catalog: Catalog | nul
                     <Form.Item name="validFrom" label="Действует с" rules={[{ required: true }]}>
                         <Input type="date" disabled={editing !== null || saving || missingOptions} />
                     </Form.Item>
-                    <Form.Item name="unitPrice" label="Цена за единицу" rules={[{ required: true }]}>
-                        <InputNumber<string> stringMode min="0" style={{ width: 150 }} />
+                    <Form.Item name="unitPrice" label="Цена за единицу" rules={[{ required: true }, decimalPlacesRule]}>
+                        <InputNumber<string> stringMode min="0" step={DECIMAL_STEP} style={{ width: 150 }} />
                     </Form.Item>
                     <Form.Item><Space wrap>
                         <Button type="primary" htmlType="submit" loading={saving}>Сохранить цену</Button>

@@ -7,6 +7,7 @@ import {
     type CreatedPurchaseOrder, type PurchaseOrder, type PurchaseOrderDetails, type PurchaseOrderLine,
     type PurchaseOrderPage, type PurchaseOrderRequest,
 } from '../api/procurement'
+import { DECIMAL_STEP, decimalPlacesRule, positiveDecimalRule } from '../forms/decimalInput'
 
 const STATUS_LABELS: Record<string, string> = {
     CREATED: 'Создан',
@@ -40,8 +41,8 @@ function PurchaseOrderFields({ options }: { options: Catalog | null }) {
                                     <Select options={items} showSearch optionFilterProp="label" placeholder="Выберите номенклатуру" />
                                 </Form.Item>
                                 <Form.Item name={[name, 'quantity']} label="Количество"
-                                           rules={[{ required: true, message: 'Укажите количество' }]}>
-                                    <InputNumber<string> stringMode min="0.000001" style={{ width: 155 }} />
+                                           rules={[{ required: true, message: 'Укажите количество' }, decimalPlacesRule, positiveDecimalRule]}>
+                                    <InputNumber<string> stringMode min="0" step={DECIMAL_STEP} style={{ width: 155 }} />
                                 </Form.Item>
                                 {fields.length > 1 && (
                                     <Form.Item><Button onClick={() => remove(name)}>Убрать</Button></Form.Item>

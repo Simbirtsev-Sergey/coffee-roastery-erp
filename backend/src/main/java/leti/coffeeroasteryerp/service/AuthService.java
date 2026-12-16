@@ -1,11 +1,13 @@
 package leti.coffeeroasteryerp.service;
 
+import leti.coffeeroasteryerp.dto.auth.AuthSessionResult;
 import leti.coffeeroasteryerp.dto.auth.CurrentUserDto;
+import leti.coffeeroasteryerp.dto.auth.IssuedRefreshToken;
 import leti.coffeeroasteryerp.dto.auth.LoginRequest;
 import leti.coffeeroasteryerp.dto.auth.LoginResponse;
+import leti.coffeeroasteryerp.dto.auth.RefreshSession;
 import leti.coffeeroasteryerp.exception.UnauthorizedException;
 import leti.coffeeroasteryerp.mappers.UserMapper;
-import leti.coffeeroasteryerp.model.RefreshSession;
 import leti.coffeeroasteryerp.model.User;
 import leti.coffeeroasteryerp.storage.user.UserStorage;
 import lombok.extern.slf4j.Slf4j;
@@ -54,7 +56,7 @@ public class AuthService {
                 .orElseThrow(() -> new UnauthorizedException("Сеанс завершён, войдите снова"));
 
         LoginResponse response = createLoginResponse(user);
-        RefreshSessionService.IssuedRefreshToken rotated =
+        IssuedRefreshToken rotated =
                 refreshSessionService.rotate(session)
                         .orElseThrow(() -> new UnauthorizedException("Сеанс завершён, войдите снова"));
 
@@ -89,9 +91,4 @@ public class AuthService {
                 .orElseThrow(() -> new UnauthorizedException("Пользователь не найден"));
         return UserMapper.mapToCurrentUserDto(user);
     }
-
-    public record AuthSessionResult(
-            LoginResponse response,
-            RefreshSessionService.IssuedRefreshToken refreshToken
-    ) {}
 }
