@@ -7,7 +7,7 @@
 | Компонент | Технологии | Назначение |
 |---|---|---|
 | **Frontend** | React, Vite, Ant Design | Разработка пользовательского интерфейса |
-| **Backend** | Java 21, Spring Boot, Spring Web, Spring Data JPA | Реализация серверной логики и работа с данными |
+| **Backend** | Java 26, Spring Boot, Spring Web, Spring Data JPA | Реализация серверной логики и работа с данными |
 | **Безопасность** | Spring Security, JWT | Аутентификация и авторизация пользователей |
 | **Валидация и API** | Bean Validation | Проверка корректности данных |
 | **База данных** | PostgreSQL | Хранение данных ERP-системы |
