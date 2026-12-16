@@ -142,8 +142,8 @@ export default function CatalogsPage() {
                         <Form.Item name="category" label="Категория" rules={[{ required: true }]}>
                             <Select style={{ width: 220 }} options={optionsFrom(ITEM_CATEGORY_LABELS)} />
                         </Form.Item>
-                        <Form.Item name="unit" label="Единица измерения" rules={[{ required: true, whitespace: true, max: 30 }]}>
-                            <Input placeholder="кг, шт." />
+                        <Form.Item name="unit" label="Единица измерения" rules={[{ required: true }]}>
+                            <Select style={{ width: 120 }} options={['кг', 'шт', 'уп'].map((unit) => ({ value: unit, label: unit }))} />
                         </Form.Item>
                         <Form.Item>
                             <Space wrap>

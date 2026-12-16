@@ -329,7 +329,7 @@ export default function UsersPage() {
                                         <Button size="small" disabled={accessChangePending} onClick={() => openEdit(user)}>
                                             Изменить
                                         </Button>
-                                        {!isCurrentUser && (
+                                        {!isCurrentUser && user.enabled && (
                                             <Popconfirm
                                                 title={`Сбросить пароль для ${user.login}?`}
                                                 description="Текущий пароль перестанет работать."
