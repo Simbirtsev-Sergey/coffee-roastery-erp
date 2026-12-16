@@ -64,12 +64,21 @@ export default function AppLayout() {
     return (
         <Layout style={{ minHeight: '100vh' }}>
             <Layout.Sider theme="light" breakpoint="lg" collapsedWidth={0}
-                          style={{ borderRight: `1px solid ${token.colorBorderSecondary}` }}>
-                <div style={{ padding: '20px 24px', fontSize: 18, fontWeight: 600 }}>
-                    ☕ Coffee ERP
-                </div>
-                <Menu mode="inline" items={menuItems} selectedKeys={[location.pathname]}
-                      onClick={({ key }) => navigate(key)} style={{ borderInlineEnd: 'none' }} />
+                          style={{
+                              position: 'sticky',
+                              top: 0,
+                              alignSelf: 'flex-start',
+                              height: '100dvh',
+                              zIndex: 1,
+                              borderRight: `1px solid ${token.colorBorderSecondary}`,
+                          }}>
+                <nav aria-label="Основное меню" style={{ height: '100%', overflow: 'auto' }}>
+                    <div style={{ padding: '20px 24px', fontSize: 18, fontWeight: 600 }}>
+                        ☕ Coffee ERP
+                    </div>
+                    <Menu mode="inline" items={menuItems} selectedKeys={[location.pathname]}
+                          onClick={({ key }) => navigate(key)} style={{ borderInlineEnd: 'none' }} />
+                </nav>
             </Layout.Sider>
 
             <Layout>
