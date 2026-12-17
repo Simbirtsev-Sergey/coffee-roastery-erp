@@ -1,0 +1,16 @@
+# Maven
+target/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# Node / Vite
+node_modules/
+dist/
+
+# Локальные настройки и мусор ОС
+.env
+Thumbs.db
+.DS_Store
