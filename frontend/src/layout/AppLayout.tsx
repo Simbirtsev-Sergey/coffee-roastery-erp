@@ -63,7 +63,8 @@ export default function AppLayout() {
     return (
         <Layout style={{ minHeight: '100vh' }}>
             <Layout.Sider theme="light" breakpoint="lg" collapsedWidth={0}
-                          style={{ borderRight: `1px solid ${token.colorBorderSecondary}` }}>
+                          style={{ position: 'sticky', top: 0, height: '100vh', overflowY: 'auto',
+                              alignSelf: 'flex-start', borderRight: `1px solid ${token.colorBorderSecondary}` }}>
                 <div style={{ padding: '20px 24px', fontSize: 18, fontWeight: 600 }}>
                     ☕ Coffee ERP
                 </div>
