@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Avatar, Button, Dropdown, Flex, Layout, Menu, Tag, theme } from 'antd'
 import type { MenuProps } from 'antd'
-import { AppstoreOutlined, DownloadOutlined, HomeOutlined, InboxOutlined, KeyOutlined, LogoutOutlined, ShoppingCartOutlined, ShopOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
+import { AppstoreOutlined, BarChartOutlined, DownloadOutlined, ExperimentOutlined, HomeOutlined, InboxOutlined, KeyOutlined, LogoutOutlined, ShoppingCartOutlined, ShopOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
 import { Outlet, useLocation, useMatch, useNavigate } from 'react-router'
 import { useAuth } from '../auth/authContext'
 import { ROLE_LABELS, type Role } from '../auth/roles'
@@ -19,7 +19,9 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
     { path: '/', label: 'Главная', icon: <HomeOutlined /> },
     { path: '/users', label: 'Пользователи', icon: <TeamOutlined />, roles: ['ADMIN'] },
-    { path: '/catalogs', label: 'Справочники', icon: <AppstoreOutlined />, roles: ['ADMIN'] },
+    { path: '/catalogs', label: 'Справочники', icon: <AppstoreOutlined />, roles: ['PRODUCTION_MANAGER', 'DIRECTOR', 'PROCUREMENT_MANAGER'] },
+    { path: '/production', label: 'Производство', icon: <ExperimentOutlined />, roles: ['PRODUCTION_MANAGER'] },
+    { path: '/reports', label: 'Отчёты', icon: <BarChartOutlined />, roles: ['DIRECTOR'] },
     { path: '/purchase-orders', label: 'Закупки', icon: <ShoppingCartOutlined />, roles: ['PROCUREMENT_MANAGER'] },
     { path: '/sales/orders', label: 'Продажи', icon: <ShopOutlined />, roles: ['SALES_MANAGER'] },
     { path: '/warehouse/stock', label: 'Остатки', icon: <InboxOutlined />, roles: ['STOREKEEPER'] },
